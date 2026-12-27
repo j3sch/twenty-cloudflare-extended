@@ -1388,6 +1388,7 @@ export const METADATA_TABLE_DEFINITIONS = [
   {
     entityName: 'navigationMenuItem',
     columns: [
+      { name: 'isHidden', kind: 'boolean', isNullable: true },
       {
         name: 'universalIdentifier',
         kind: 'text',

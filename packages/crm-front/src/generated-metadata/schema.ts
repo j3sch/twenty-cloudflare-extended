@@ -1871,6 +1871,7 @@ export type CreateNavigationMenuItemInput = {
   folderId?: InputMaybe<Scalars['UUID']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['UUID']['input']>;
+  isHidden?: InputMaybe<Scalars['Boolean']['input']>;
   link?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   nativePageKey?: InputMaybe<Scalars['String']['input']>;
@@ -3838,6 +3839,7 @@ export type Mutation = {
   runApplicationHealthCheck?: Maybe<ApplicationHealthCheckResult>;
   runMyApplicationHealthCheck?: Maybe<ApplicationHealthCheckResult>;
   saveImapSmtpCaldavAccount: ImapSmtpCaldavConnectionSuccess;
+  saveRole: Role;
   sendAppChannelMessage: SendAppChannelMessageOutput;
   sendChatMessage: SendChatMessageResult;
   sendEmail: SendEmailOutput;
@@ -4891,6 +4893,11 @@ export type MutationSaveImapSmtpCaldavAccountArgs = {
 };
 
 
+export type MutationSaveRoleArgs = {
+  input: SaveRoleInput;
+};
+
+
 export type MutationSendAppChannelMessageArgs = {
   input: SendAppChannelMessageInput;
 };
@@ -5507,6 +5514,7 @@ export type NavigationMenuItem = {
   folderId?: Maybe<Scalars['UUID']['output']>;
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['UUID']['output'];
+  isHidden?: Maybe<Scalars['Boolean']['output']>;
   link?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   nativePageKey?: Maybe<Scalars['String']['output']>;
@@ -7118,6 +7126,17 @@ export enum SsoIdentityProviderStatus {
   Inactive = 'Inactive'
 }
 
+export type SaveRoleInput = {
+  apiKeyIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+  create?: Scalars['Boolean']['input'];
+  fieldPermissions?: InputMaybe<Array<FieldPermissionInput>>;
+  id: Scalars['UUID']['input'];
+  objectPermissions?: InputMaybe<Array<ObjectPermissionInput>>;
+  permissionFlagKeys?: InputMaybe<Array<Scalars['String']['input']>>;
+  properties?: InputMaybe<UpdateRolePayload>;
+  workspaceMemberIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
+};
+
 export type SdkClientChecksums = {
   __typename?: 'SdkClientChecksums';
   core?: Maybe<Scalars['String']['output']>;
@@ -7812,6 +7831,7 @@ export type UpdateNavigationMenuItemInput = {
   color?: InputMaybe<Scalars['String']['input']>;
   folderId?: InputMaybe<Scalars['UUID']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
+  isHidden?: InputMaybe<Scalars['Boolean']['input']>;
   link?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   pageLayoutId?: InputMaybe<Scalars['UUID']['input']>;

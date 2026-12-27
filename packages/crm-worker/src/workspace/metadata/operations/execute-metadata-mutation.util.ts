@@ -6,6 +6,7 @@ import {
   ROLE_MUTATIONS,
   executeRoleMutation,
 } from '@/workspace/permissions/role-mutations.util';
+import { assignApiKeyRole } from '@/workspace/integrations/assign-api-key-role.util';
 import { isPlainObject } from 'crm-shared/utils';
 
 import { apiError } from '@/shared/errors/api-error.util';
@@ -53,6 +54,7 @@ const ENTITIES: Record<string, UiMetadataEntity> = {
 };
 export const METADATA_WRITE_OPERATIONS = [
   ...ROLE_MUTATIONS,
+  'saveRole',
   ...LAYOUT_MUTATIONS,
   'createOneObject',
   'updateOneObject',
@@ -143,6 +145,54 @@ export const executeMetadataMutation = (
   if (!METADATA_WRITE_OPERATIONS.includes(name))
     throw apiError('Unknown metadata operation');
   const permissions = metadataWritePermissions(context, identity);
+  if (name === 'saveRole') {
+    const input = objectInput(arguments_.input);
+    const roleId = String(input.id);
+    const properties = objectInput(input.properties ?? {});
+    const mutate = (operation: string, values: Record<string, unknown>) =>
+      executeRoleMutation(context, operation, values, permissions);
+    if (input.create)
+      mutate('createOneRole', {
+        createRoleInput: { ...properties, id: roleId },
+      });
+    else
+      mutate('updateOneRole', {
+        updateRoleInput: { id: roleId, update: properties },
+      });
+    if (Array.isArray(input.permissionFlagKeys))
+      mutate('upsertPermissionFlags', {
+        upsertPermissionFlagsInput: {
+          roleId,
+          permissionFlagKeys: input.permissionFlagKeys,
+        },
+      });
+    if (Array.isArray(input.objectPermissions))
+      mutate('upsertObjectPermissions', {
+        upsertObjectPermissionsInput: {
+          roleId,
+          objectPermissions: input.objectPermissions,
+        },
+      });
+    if (Array.isArray(input.fieldPermissions))
+      mutate('upsertFieldPermissions', {
+        upsertFieldPermissionsInput: {
+          roleId,
+          fieldPermissions: input.fieldPermissions,
+        },
+      });
+    if (Array.isArray(input.apiKeyIds)) {
+      if (input.apiKeyIds.length > 200) throw apiError('Too many API keys');
+      for (const id of input.apiKeyIds)
+        assignApiKeyRole(context, permissions, id, roleId);
+    }
+    if (Array.isArray(arguments_.targets)) {
+      if (arguments_.targets.length > 200)
+        throw apiError('Too many workspace members');
+      for (const target of arguments_.targets)
+        mutate('updateWorkspaceMemberRole', { ...objectInput(target), roleId });
+    }
+    return context.store.findById('role', roleId);
+  }
   if (ROLE_MUTATIONS.includes(name))
     return executeRoleMutation(context, name, arguments_, permissions);
   const service = new UiMetadataService(

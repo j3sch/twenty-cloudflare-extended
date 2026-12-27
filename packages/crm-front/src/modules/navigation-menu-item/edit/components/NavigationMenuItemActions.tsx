@@ -5,6 +5,8 @@ import { useLingui } from '@lingui/react/macro';
 import { NavigationMenuItemType } from 'crm-shared/types';
 import { isDefined } from 'crm-shared/utils';
 import {
+  IconEye,
+  IconEyeOff,
   IconChevronUp,
   IconChevronDown,
   IconHierarchy2,
@@ -36,8 +38,15 @@ export const NavigationMenuItemActions = ({
 }: NavigationMenuItemActionsProps) => {
   const { t } = useLingui();
   const { getIcon } = useIcons();
-  const { items, getSortedSiblings, moveUp, moveDown, moveToFolder, remove } =
-    useNavigationMenuItemMoveRemove(section);
+  const {
+    updateItem,
+    items,
+    getSortedSiblings,
+    moveUp,
+    moveDown,
+    moveToFolder,
+    remove,
+  } = useNavigationMenuItemMoveRemove(section);
   const { goToPage } = useDropdownPage();
   const siblings = getSortedSiblings(item.id) ?? [];
   const index = siblings.findIndex((sibling) => sibling.id === item.id);
@@ -46,6 +55,19 @@ export const NavigationMenuItemActions = ({
     onClose();
   };
   const actions: NavigationMenuItemOption[] = [
+    ...(section === 'workspace'
+      ? [
+          {
+            id: 'visibility',
+            label: item.isHidden
+              ? t`Show ${t`Navigation`}`
+              : t`Hide ${t`Navigation`}`,
+            Icon: item.isHidden ? IconEye : IconEyeOff,
+            onClick: () =>
+              run(() => updateItem(item.id, { isHidden: !item.isHidden })),
+          },
+        ]
+      : []),
     {
       id: 'up',
       label: t`Move up`,

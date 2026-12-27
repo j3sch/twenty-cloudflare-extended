@@ -6,10 +6,10 @@ import { useSaveDraftRoleToDB } from '@/settings/roles/role/hooks/useSaveDraftRo
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { settingsPersistedRoleFamilyState } from '@/settings/roles/states/settingsPersistedRoleFamilyState';
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
-import { CreateOneRoleDocument } from '~/generated-metadata/graphql';
+import { SaveRoleDocument } from '~/generated-metadata/graphql';
 
 const mockUseMutation = jest.fn();
-const mockCreateRole = jest.fn();
+const mockSaveRole = jest.fn();
 const mockOtherMutation = jest.fn();
 
 jest.mock('@apollo/client/react', () => ({
@@ -91,12 +91,12 @@ const renderUseSaveDraftRoleToDB = ({
 
 describe('useSaveDraftRoleToDB', () => {
   beforeEach(() => {
-    mockCreateRole.mockResolvedValue({
-      data: { createOneRole: { id: ROLE_ID } },
+    mockSaveRole.mockResolvedValue({
+      data: { saveRole: { id: ROLE_ID } },
     });
     mockOtherMutation.mockResolvedValue({ data: {} });
     mockUseMutation.mockImplementation((document: unknown) => [
-      document === CreateOneRoleDocument ? mockCreateRole : mockOtherMutation,
+      document === SaveRoleDocument ? mockSaveRole : mockOtherMutation,
     ]);
   });
 
@@ -118,15 +118,15 @@ describe('useSaveDraftRoleToDB', () => {
       await result.current.saveDraftRoleToDB();
     });
 
-    expect(mockCreateRole).toHaveBeenCalledTimes(1);
-    expect(mockCreateRole).toHaveBeenCalledWith(
+    expect(mockSaveRole).toHaveBeenCalledTimes(1);
+    expect(mockSaveRole).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: {
-          createRoleInput: {
+          input: expect.objectContaining({
             id: ROLE_ID,
-            label: 'New role',
-            ...ROLE_BASIC_FIELDS_INPUT,
-          },
+            create: true,
+            properties: { label: 'New role', ...ROLE_BASIC_FIELDS_INPUT },
+          }),
         },
       }),
     );
@@ -137,7 +137,7 @@ describe('useSaveDraftRoleToDB', () => {
   it('should not call onSuccess when the role creation returns no data', async () => {
     const onSuccess = jest.fn();
 
-    mockCreateRole.mockResolvedValue({ data: undefined });
+    mockSaveRole.mockResolvedValue({ data: undefined });
 
     const { result } = renderUseSaveDraftRoleToDB({
       isCreateMode: true,
@@ -167,15 +167,16 @@ describe('useSaveDraftRoleToDB', () => {
       await result.current.saveDraftRoleToDB();
     });
 
-    expect(mockCreateRole).not.toHaveBeenCalled();
-    expect(mockOtherMutation).toHaveBeenCalledTimes(1);
-    expect(mockOtherMutation).toHaveBeenCalledWith(
+    expect(mockOtherMutation).not.toHaveBeenCalled();
+    expect(mockSaveRole).toHaveBeenCalledTimes(1);
+    expect(mockSaveRole).toHaveBeenCalledWith(
       expect.objectContaining({
         variables: {
-          updateRoleInput: {
+          input: expect.objectContaining({
             id: ROLE_ID,
-            update: { label: 'Sales team', ...ROLE_BASIC_FIELDS_INPUT },
-          },
+            create: false,
+            properties: { label: 'Sales team', ...ROLE_BASIC_FIELDS_INPUT },
+          }),
         },
       }),
     );

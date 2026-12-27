@@ -1,3 +1,4 @@
+import { assignApiKeyRole } from '@/workspace/integrations/assign-api-key-role.util';
 import { CUSTOM_APPLICATION_ID } from '@/workspace/metadata/constants/metadata-application-ids.constant';
 import { isPlainObject, isValidUuid } from 'crm-shared/utils';
 
@@ -86,20 +87,8 @@ export const integrationOperation = (
       .toArray()[0];
     return key ? keyView(key) : null;
   }
-  if (operation === 'assignRoleToApiKey') {
-    const assigned = role(input.roleId);
-    const key = sql
-      .exec<ApiKeyRow>(
-        'UPDATE "sys_apiKey" SET "roleId" = ?, "updatedAt" = ? WHERE "id" = ? RETURNING *',
-        assigned.id,
-        now,
-        id,
-      )
-      .toArray()[0];
-    if (!key) throw apiError('API key not found', 'NOT_FOUND');
-    assignRole('apiKey', id, assigned.id);
-    return true;
-  }
+  if (operation === 'assignRoleToApiKey')
+    return assignApiKeyRole(context, permissions, id, String(input.roleId));
   if (operation === 'createApiKey') {
     const assigned = role(input.roleId);
     if (

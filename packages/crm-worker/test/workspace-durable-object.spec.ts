@@ -46,6 +46,32 @@ describe('WorkspaceDurableObject', () => {
 });
 
 describe('runWorkspaceMigrations', () => {
+  it('preserves existing navigation items when adding visibility', async () => {
+    await runInNewWorkspace(({ storage }) => {
+      const { sql } = storage;
+      const before = selectRows(
+        sql,
+        'SELECT id FROM meta_navigationMenuItem ORDER BY id',
+      );
+      expect(before.length).toBeGreaterThan(0);
+      sql.exec('ALTER TABLE meta_navigationMenuItem DROP COLUMN isHidden');
+      sql.exec(
+        'DELETE FROM sys_migration WHERE name = ?',
+        '0010-navigation-visibility',
+      );
+      expect(runWorkspaceMigrations(storage, WORKSPACE_MIGRATIONS)).toEqual([
+        '0010-navigation-visibility',
+      ]);
+      expect(
+        selectRows(
+          sql,
+          'SELECT id, isHidden FROM meta_navigationMenuItem ORDER BY id',
+        ),
+      ).toEqual(before.map((row) => ({ ...row, isHidden: null })));
+      expect(runWorkspaceMigrations(storage, WORKSPACE_MIGRATIONS)).toEqual([]);
+    });
+  });
+
   it('applies pending migrations once, in order', async () => {
     await runInNewWorkspace(({ storage }) => {
       const firstRun = runWorkspaceMigrations(storage, [

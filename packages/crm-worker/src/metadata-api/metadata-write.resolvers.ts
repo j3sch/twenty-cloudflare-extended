@@ -18,6 +18,33 @@ export const METADATA_WRITE_RESOLVERS: Record<
     ) => {
       const data = await context.requireMetadata();
       const auth = await context.requireAuth();
+      if (name === 'saveRole') {
+        const { workspaceMemberIds = [] } = arguments_.input as {
+          workspaceMemberIds?: string[] | null;
+        };
+        if (workspaceMemberIds?.length) {
+          const members = await context.store.membershipsForWorkspace(
+            data.workspace.id,
+          );
+          arguments_ = {
+            ...arguments_,
+            targets: workspaceMemberIds.map((workspaceMemberId) => {
+              const target = members.find(
+                (member) => member.workspaceMemberId === workspaceMemberId,
+              );
+              if (!target)
+                throw apiError('Workspace member not found', 'NOT_FOUND');
+              return {
+                workspaceMemberId,
+                targetIdentity: {
+                  userWorkspaceId: target.id,
+                  userId: target.userId,
+                },
+              };
+            }),
+          };
+        }
+      }
       if (name === 'updateWorkspaceMemberRole') {
         const target = (
           await context.store.membershipsForWorkspace(data.workspace.id)

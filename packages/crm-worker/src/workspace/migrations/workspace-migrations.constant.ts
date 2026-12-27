@@ -36,4 +36,19 @@ export const WORKSPACE_MIGRATIONS: WorkspaceMigration[] = [
   },
   { name: '0007-initialize-event-streams', up: initializeEventStreams },
   { name: '0008-initialize-integrations', up: initializeIntegrations },
+  {
+    name: '0010-navigation-visibility',
+    up: (sql) => {
+      // New workspaces already include this column in the generated metadata tables.
+      if (
+        !sql
+          .exec("PRAGMA table_info('meta_navigationMenuItem')")
+          .toArray()
+          .some((column) => column.name === 'isHidden')
+      )
+        sql.exec(
+          'ALTER TABLE "meta_navigationMenuItem" ADD COLUMN "isHidden" INTEGER',
+        );
+    },
+  },
 ];

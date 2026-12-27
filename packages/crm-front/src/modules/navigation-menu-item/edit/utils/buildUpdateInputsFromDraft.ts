@@ -31,6 +31,8 @@ export const buildUpdateInputsFromDraft = ({
       continue;
     }
 
+    const visibilityChanged =
+      Boolean(original.isHidden) !== Boolean(draftItem.isHidden);
     const positionChanged = original.position !== draftItem.position;
     const folderIdChanged =
       (original.folderId ?? null) !== (draftItem.folderId ?? null);
@@ -49,6 +51,7 @@ export const buildUpdateInputsFromDraft = ({
       (original.color ?? null) !== (draftItem.color ?? null);
 
     if (
+      !visibilityChanged &&
       !positionChanged &&
       !folderIdChanged &&
       !nameChanged &&
@@ -61,6 +64,9 @@ export const buildUpdateInputsFromDraft = ({
 
     const updatePayload: UpdateOneNavigationMenuItemInput['update'] = {};
 
+    if (visibilityChanged) {
+      updatePayload.isHidden = Boolean(draftItem.isHidden);
+    }
     if (positionChanged) {
       updatePayload.position = draftItem.position;
     }

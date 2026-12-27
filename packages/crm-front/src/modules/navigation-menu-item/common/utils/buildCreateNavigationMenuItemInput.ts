@@ -18,6 +18,7 @@ export const buildCreateNavigationMenuItemInput = (
   const input: CreateNavigationMenuItemInput = {
     id: draftItem.id,
     type: draftItem.type,
+    ...(draftItem.isHidden ? { isHidden: true } : {}),
     position: draftItem.position,
   };
 

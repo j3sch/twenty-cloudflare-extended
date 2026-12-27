@@ -575,3 +575,65 @@ it('rejects anonymous and member data model writes at the DO boundary', async ()
     expect(result.errors[0].extensions.code).toBe('FORBIDDEN');
   });
 });
+
+it('rolls back role properties and grants if a later permission or assignment fails', async () => {
+  const id = crypto.randomUUID();
+  const mutation =
+    'mutation($input: SaveRoleInput!){saveRole(input:$input){id label}}';
+  const load = async () =>
+    (
+      await request<{
+        getRoles: {
+          id: string;
+          label: string;
+          permissionFlags: { flag: string }[];
+        }[];
+      }>('{getRoles{id label permissionFlags{flag}}}')
+    ).getRoles.find((role) => role.id === id);
+  const input = {
+    id,
+    create: true,
+    properties: { label: 'Single transaction' },
+    permissionFlagKeys: ['LAYOUTS'],
+  };
+  const failed = await connection.request(mutation, {
+    input: { ...input, apiKeyIds: [crypto.randomUUID()] },
+  });
+  expect(failed.result.errors?.[0].message).toContain('API key not found');
+  expect(await load()).toBeUndefined();
+  await request(mutation, { input });
+  const initial = await load();
+  expect(initial).toMatchObject({
+    label: 'Single transaction',
+    permissionFlags: [{ flag: 'LAYOUTS' }],
+  });
+  const invalid = await connection.request(mutation, {
+    input: {
+      id,
+      properties: { label: 'Not saved' },
+      permissionFlagKeys: ['DATA_MODEL'],
+      objectPermissions: [{ objectMetadataId: crypto.randomUUID() }],
+    },
+  });
+  expect(invalid.result.errors?.[0].message).toContain('Object not found');
+  expect(await load()).toEqual(initial);
+  await request(mutation, {
+    input: { id, properties: { label: 'Changed' }, permissionFlagKeys: [] },
+  });
+  expect(await load()).toMatchObject({ label: 'Changed', permissionFlags: [] });
+});
+
+it('hides and restores a navigation item without deleting it', async () => {
+  const id = crypto.randomUUID();
+  await request(
+    'mutation($input:CreateNavigationMenuItemInput!){createNavigationMenuItem(input:$input){id}}',
+    { input: { id, type: 'FOLDER', name: 'Hide me', position: 88 } },
+  );
+  const edit =
+    'mutation($input:UpdateOneNavigationMenuItemInput!){updateNavigationMenuItem(input:$input){id isHidden}}';
+  for (const isHidden of [true, false]) {
+    expect(
+      await request(edit, { input: { id, update: { isHidden } } }),
+    ).toMatchObject({ updateNavigationMenuItem: { id, isHidden } });
+  }
+});

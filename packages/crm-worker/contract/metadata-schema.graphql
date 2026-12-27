@@ -3210,6 +3210,7 @@ type RecordIdentifier {
 }
 
 type NavigationMenuItem {
+  isHidden: Boolean
   id: UUID!
   userWorkspaceId: UUID
   targetRecordId: UUID
@@ -4959,6 +4960,7 @@ type Mutation {
   deleteOneIndex(input: DeleteOneIndexInput!): Index!
   updateWorkspaceMemberRole(workspaceMemberId: UUID!, roleId: UUID!): WorkspaceMember!
   createOneRole(createRoleInput: CreateRoleInput!): Role!
+  saveRole(input: SaveRoleInput!): Role!
   updateOneRole(updateRoleInput: UpdateRoleInput!): Role!
   deleteOneRole(roleId: UUID!): String!
   upsertObjectPermissions(upsertObjectPermissionsInput: UpsertObjectPermissionsInput!): [ObjectPermission!]!
@@ -5605,6 +5607,7 @@ input UpdateFrontComponentInputUpdates {
 }
 
 input CreateNavigationMenuItemInput {
+  isHidden: Boolean
   id: UUID
   userWorkspaceId: UUID
   targetRecordId: UUID
@@ -5631,6 +5634,7 @@ input UpdateOneNavigationMenuItemInput {
 }
 
 input UpdateNavigationMenuItemInput {
+  isHidden: Boolean
   folderId: UUID
   position: Float
   name: String
@@ -6141,6 +6145,17 @@ input CreateRoleInput {
   canBeAssignedToUsers: Boolean
   canBeAssignedToAgents: Boolean
   canBeAssignedToApiKeys: Boolean
+}
+
+input SaveRoleInput {
+  id: UUID!
+  create: Boolean! = false
+  properties: UpdateRolePayload
+  permissionFlagKeys: [String!]
+  objectPermissions: [ObjectPermissionInput!]
+  fieldPermissions: [FieldPermissionInput!]
+  workspaceMemberIds: [UUID!]
+  apiKeyIds: [UUID!]
 }
 
 input UpdateRoleInput {

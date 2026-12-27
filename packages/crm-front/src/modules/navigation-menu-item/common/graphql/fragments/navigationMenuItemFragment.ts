@@ -4,6 +4,7 @@ export const NAVIGATION_MENU_ITEM_FRAGMENT = gql`
   fragment NavigationMenuItemFields on NavigationMenuItem {
     id
     type
+    isHidden
     userWorkspaceId
     targetRecordId
     targetObjectMetadataId

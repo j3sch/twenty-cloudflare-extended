@@ -137,5 +137,13 @@ export const useNavigationMenuItemMoveRemove = (
     });
   };
 
-  return { items, getSortedSiblings, moveUp, moveDown, remove, moveToFolder };
+  return {
+    updateItem,
+    items,
+    getSortedSiblings,
+    moveUp,
+    moveDown,
+    remove,
+    moveToFolder,
+  };
 };

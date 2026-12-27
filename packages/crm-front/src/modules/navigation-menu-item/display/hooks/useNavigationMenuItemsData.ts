@@ -33,10 +33,19 @@ export const useNavigationMenuItemsData = (): NavigationMenuItemsData => {
   const workspaceNavigationMenuItemsFromState =
     filterWorkspaceNavigationMenuItems(navigationMenuItems);
 
+  const hiddenIds = new Set(
+    workspaceNavigationMenuItemsFromState
+      .filter((item) => item.isHidden)
+      .map((item) => item.id),
+  );
   const workspaceNavigationMenuItems =
     isLayoutCustomizationModeEnabled && isDefined(navigationMenuItemsDraft)
       ? navigationMenuItemsDraft
-      : workspaceNavigationMenuItemsFromState;
+      : workspaceNavigationMenuItemsFromState.filter(
+          (item) =>
+            !item.isHidden &&
+            (!isDefined(item.folderId) || !hiddenIds.has(item.folderId)),
+        );
 
   return {
     navigationMenuItems: userNavigationMenuItems,
