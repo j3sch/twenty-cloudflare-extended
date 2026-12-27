@@ -1,4 +1,8 @@
 import {
+  LAYOUT_MUTATIONS,
+  executeLayoutMutation,
+} from '@/workspace/metadata/operations/layout-mutations.util';
+import {
   ROLE_MUTATIONS,
   executeRoleMutation,
 } from '@/workspace/permissions/role-mutations.util';
@@ -49,6 +53,7 @@ const ENTITIES: Record<string, UiMetadataEntity> = {
 };
 export const METADATA_WRITE_OPERATIONS = [
   ...ROLE_MUTATIONS,
+  ...LAYOUT_MUTATIONS,
   'createOneObject',
   'updateOneObject',
   'updateManyObjects',
@@ -151,6 +156,13 @@ export const executeMetadataMutation = (
   );
   const input =
     arguments_.input === undefined ? {} : objectInput(arguments_.input);
+  if (LAYOUT_MUTATIONS.includes(name))
+    return executeLayoutMutation(
+      service,
+      name,
+      String(arguments_.id ?? input.id),
+      input,
+    );
   if (
     [
       'createOneObject',

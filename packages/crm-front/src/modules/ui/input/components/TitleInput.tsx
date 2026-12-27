@@ -1,3 +1,4 @@
+import { turnIntoEmptyStringIfWhitespacesOnly } from '~/utils/string/turnIntoEmptyStringIfWhitespacesOnly';
 import { TextInput } from '@/ui/input/components/TextInput';
 import { type TextInputSize } from '@/ui/input/types/TextInputSize';
 import { useRef, useState } from 'react';
@@ -16,11 +17,11 @@ type CommonInputProps = {
   instanceId: string;
   value?: string;
   placeholder?: string;
-  onEnter?: () => void;
+  onEnter?: (title: string) => void;
   onEscape?: () => void;
-  onClickOutside?: () => void;
-  onTab?: () => void;
-  onShiftTab?: () => void;
+  onClickOutside?: (title: string) => void;
+  onTab?: (title: string) => void;
+  onShiftTab?: (title: string) => void;
   sizeVariant?: TextInputSize;
 };
 
@@ -111,6 +112,12 @@ const Input = ({
   const { removeFocusItemFromFocusStackById } =
     useRemoveFocusItemFromFocusStackById();
 
+  // The keyboard listener can still hold the previous render during fast edits.
+  const getCurrentTitle = () =>
+    turnIntoEmptyStringIfWhitespacesOnly(
+      wrapperRef.current?.value ?? draftValue,
+    );
+
   const handleLeaveFocus = () => {
     setIsOpened(false);
     removeFocusItemFromFocusStackById({ focusId: instanceId });
@@ -122,7 +129,7 @@ const Input = ({
     inputValue: draftValue,
     onEnter: () => {
       handleLeaveFocus();
-      onEnter?.();
+      onEnter?.(getCurrentTitle());
     },
     onEscape: () => {
       handleLeaveFocus();
@@ -131,15 +138,15 @@ const Input = ({
     onClickOutside: (event) => {
       event.stopImmediatePropagation();
       handleLeaveFocus();
-      onClickOutside?.();
+      onClickOutside?.(getCurrentTitle());
     },
     onTab: () => {
       handleLeaveFocus();
-      onTab?.();
+      onTab?.(getCurrentTitle());
     },
     onShiftTab: () => {
       handleLeaveFocus();
-      onShiftTab?.();
+      onShiftTab?.(getCurrentTitle());
     },
   });
 

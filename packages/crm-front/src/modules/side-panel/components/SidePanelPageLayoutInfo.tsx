@@ -106,8 +106,8 @@ export const SidePanelPageLayoutInfo = ({
     setEditedTitle(newTitle);
   };
 
-  const saveTitle = async () => {
-    const finalTitle = editedTitle ?? title;
+  const saveTitle = (finalTitle: string) => {
+    setEditedTitle(null);
 
     if (!isNonEmptyString(finalTitle)) {
       return;
@@ -128,8 +128,6 @@ export const SidePanelPageLayoutInfo = ({
         title: finalTitle,
       });
     }
-
-    setEditedTitle(null);
   };
 
   const renderedIcon = isDefined(headerIcon) ? (

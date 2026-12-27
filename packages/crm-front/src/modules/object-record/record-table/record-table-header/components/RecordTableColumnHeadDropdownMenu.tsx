@@ -1,3 +1,8 @@
+import { useContext } from 'react';
+import { useSaveRecordFields } from '@/views/hooks/useSaveRecordFields';
+import { useUpdateRecordField } from '@/object-record/record-field/hooks/useUpdateRecordField';
+import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
+import { getViewPersistTarget } from '@/object-record/record-table-widget/utils/getViewPersistTarget';
 import { Dropdown } from 'crm-ui/components/navigation';
 
 import { isFieldMetadataItemFilterableAndSortableSelector } from '@/object-metadata/states/isFieldMetadataItemFilterableAndSortableSelector';
@@ -51,6 +56,20 @@ export const RecordTableColumnHeadDropdownMenu = ({
 
   const { recordTableId } = useRecordTableContextOrThrow();
 
+  const { saveRecordFields } = useSaveRecordFields();
+  const { updateRecordField } = useUpdateRecordField(recordTableId);
+  const target = getViewPersistTarget(useContext(RecordTableWidgetContext));
+  const setColumnWidth = (size: number) => {
+    if (target.target === 'none') {
+      return;
+    }
+    const next = updateRecordField(recordField.fieldMetadataItemId, { size });
+    if (target.target === 'api') {
+      saveRecordFields([next]);
+    } else {
+      target.widgetContext.updateViewDraftField(next.id, { size });
+    }
+  };
   const { moveTableColumn } = useMoveTableColumn({
     recordTableId,
   });
@@ -133,6 +152,21 @@ export const RecordTableColumnHeadDropdownMenu = ({
           onClick={handleColumnMoveRight}
           closeOnClick={false}
         >{t`Move right`}</Dropdown.ActionItem>
+      )}
+      {target.target !== 'none' && (
+        <>
+          <Dropdown.Separator />
+          {[120, 200, 320].map((size) => (
+            <Dropdown.ActionItem
+              key={size}
+              disabled={recordField.size === size}
+              onClick={() => setColumnWidth(size)}
+            >
+              {t`Width`} · {size} px
+            </Dropdown.ActionItem>
+          ))}
+          <Dropdown.Separator />
+        </>
       )}
       {canHide && (
         <Dropdown.ActionItem

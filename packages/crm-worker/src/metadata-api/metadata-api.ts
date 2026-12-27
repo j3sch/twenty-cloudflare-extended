@@ -8,9 +8,11 @@ import { type MetadataContext } from '@/metadata-api/types/metadata-context.type
 
 type ServerContext = { env: Env; responseHeaders: Headers };
 
+// Build the static schema during isolate startup, outside the Free request CPU budget.
+const metadataSchema = buildMetadataSchema();
 const createMetadataApi = () =>
   createYoga<ServerContext, MetadataContext>({
-    schema: buildMetadataSchema(),
+    schema: metadataSchema,
     graphqlEndpoint: '/metadata',
     graphiql: false,
     landingPage: false,
