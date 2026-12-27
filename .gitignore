@@ -69,3 +69,19 @@ screenshots/
 /.diag*.mjs
 /.compare*.mjs
 /.narrow*.mjs
+
+# Local credentials and per-installation configuration
+.env.*
+*.env
+.dev.vars.*
+!.env.example
+!*.env.example
+!.dev.vars.example
+.wrangler/
+wrangler.*.local.jsonc
+*.pem
+*.p12
+*.pfx
+*.key
+*.sqlite
+*.sqlite3

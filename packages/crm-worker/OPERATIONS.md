@@ -1,8 +1,8 @@
 # Worker operations
 
-Use Node 26 and run commands here unless a different directory is shown. Initial acceptance targets workers.dev; no custom domain or DNS changes are needed. `wrangler.jsonc` has isolated `dev` and `production` resources. D1, R2 and the first lookup of every workspace Durable Object request Asia-Pacific placement; placement hints are best effort.
+Use Node 26 and run commands here unless a different directory is shown. Initial acceptance targets workers.dev; no custom domain or DNS changes are needed. `wrangler.jsonc` has isolated `dev` and `production` resources. D1, R2 and the first lookup of every workspace Durable Object request Western Europe placement; placement hints are best effort.
 
-The current production URL and verification record are in [DEPLOYMENT.md](DEPLOYMENT.md).
+For this personal deployment, follow [the Cloudflare Access setup](PERSONAL_DEPLOYMENT.md) first.
 
 ## Provision and deploy
 
@@ -16,19 +16,34 @@ node .yarn/releases/yarn-4.18.1.cjs nx build crm-worker
 node scripts/deploy.mjs production
 ```
 
-Provisioning reuses resources with the configured names, creates missing ones, and updates the D1 binding ID. It does not enable paid services or change existing DNS. If the account has no workers.dev subdomain, configure one in the Cloudflare dashboard first.
+Provisioning reuses resources with the configured names, creates missing ones, and records the D1 binding in the ignored .wrangler directory. It does not enable paid services or change existing DNS. If the account has no workers.dev subdomain, configure one in the Cloudflare dashboard first.
 
-Deployment creates stable random `APP_SECRET` and `OPERATIONS_TOKEN` values and stores them in the ignored, mode-0600 `.wrangler/secrets.production.json`. It uses Wrangler secret bulk, applies D1 migrations and deploys the Worker. Keep an encrypted operator copy outside this checkout before removing local state; rotating `APP_SECRET` invalidates session and file tokens. CI requires stable `APP_SECRET` and `OPERATIONS_TOKEN` secrets from its environment and refuses to generate replacements.
+Deployment creates stable random `APP_SECRET` and `OPERATIONS_TOKEN` values and stores them in the ignored, mode-0600 `.wrangler/secrets.production.json`. It applies D1 migrations and deploys the Worker with its secrets. Keep an encrypted operator copy outside this checkout before removing local state; rotating `APP_SECRET` invalidates session and file tokens. CI requires stable `APP_SECRET` and `OPERATIONS_TOKEN` secrets from its environment and refuses to generate replacements.
 
-The email binding is disabled by default in remote environments. Configure native email delivery and Google/Microsoft credentials as described in INTEGRATIONS.md. External provider acceptance remains separate from core workers.dev acceptance.
+Production requires ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_OWNER_EMAIL in addition to the deployment credentials. Set these as production environment secrets for GitHub Actions and provision the D1 ID first. Only the standard development mode supports the other login providers in INTEGRATIONS.md.
 
 To add a custom hostname later, add its Worker route/domain, redeploy, and use that origin for the single workspace. Do not change an existing workspace origin without a migration.
+
+## Isolated test deployment
+
+Playwright starts a local Worker with its own storage on port 3030. It can run without any Cloudflare account credentials. Finish the frontend build before starting it.
+
+The optional remote `dev` environment uses separate D1, R2, Queue, rate limiter and Durable Object resources. It has no public URL, preview URL or cron schedule. Use a shell with only the Cloudflare deployment credentials and dedicated dev secrets. Keep the production environment file out of this shell.
+
+```bash
+node scripts/provision.mjs dev
+node scripts/deploy.mjs dev
+```
+
+Provisioning requires a free D1 slot. Leave the placeholder binding in place if the account is full. Use local tests until a dedicated database is available. Remote functional tests require a private service binding or protected route.
+
+The public workflows only validate code and generate reports. Use the private environment file for operator deployments. The generated wrangler.<environment>.local.jsonc stays on this machine. Use it with --config for direct remote Wrangler commands.
 
 ## Logs and capacity
 
 Workers Logs are enabled with full sampling. HTTP responses carry `x-request-id`; request, metadata and record logs include the request ID, operation, workspace or Durable Object ID, duration and error code where available. No request bodies, query variables, credentials or URL query strings are logged. Queue failures emit `queue_delivery_failed`; delivery retries remain bounded by the queue/outbox policies.
 
-Every workspace alarm logs `sql.databaseSize` at least daily. `workspace_capacity_alert` is emitted at 90% of a conservative 10,000,000,000-byte limit. Route this event and repeated `INTERNAL_SERVER_ERROR`, `GRAPHQL_ERROR`, or queue failure events to the account's log alert destination. Investigate growth and archive records before the object reaches its storage limit. Logs provide the alert signal; an external notification destination must be configured in the account.
+Every workspace alarm logs `sql.databaseSize` at least daily. `workspace_capacity_alert` is emitted at 90% of a conservative 1,000,000,000-byte limit. Route this event and repeated `INTERNAL_SERVER_ERROR`, `GRAPHQL_ERROR`, or queue failure events to the account's log alert destination. Investigate growth and archive records before the object reaches its storage limit. Logs provide the alert signal; an external notification destination must be configured in the account.
 
 ## Maintenance and recovery
 
