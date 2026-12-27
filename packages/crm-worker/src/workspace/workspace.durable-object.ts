@@ -92,6 +92,10 @@ import {
   type RecordQueryInput,
 } from '@/workspace/record-api/types/record-query.type';
 import { apiError } from '@/shared/errors/api-error.util';
+import {
+  readFileBudget,
+  type FileBudget,
+} from '@/files/file-budget-config.util';
 import { executeFileOperation } from '@/files/execute-file-operation.util';
 import { WorkspaceFileStore } from '@/files/workspace-file-store';
 import { attachWorkspacePicture } from '@/files/attach-workspace-picture.util';
@@ -108,6 +112,7 @@ import {
 
 // One instance per workspace, addressed with WORKSPACE.idFromName(workspaceId).
 export class WorkspaceDurableObject extends DurableObject<Env> {
+  private readonly fileBudget: FileBudget | undefined;
   private readonly eventStreams: WorkspaceEventStreams;
   private realtimeDelivery: Promise<void> | undefined;
   private metadataSnapshot: MetadataSnapshot | undefined;
@@ -120,6 +125,7 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.fileBudget = readFileBudget(env);
     this.eventStreams = new WorkspaceEventStreams(ctx, env, (identity) => {
       const snapshot = this.getMetadataSnapshot();
       if (this.recordModel?.catalog.version !== snapshot.version) {
@@ -1003,7 +1009,7 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
                 input,
                 identity,
                 onboarding,
-                this.env.AUTH_MODE === 'cloudflare-access',
+                this.fileBudget,
               ),
             );
       return JSON.stringify({ value });

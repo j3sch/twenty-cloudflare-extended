@@ -1,4 +1,8 @@
 interface Env {
+  MAX_FILE_SIZE_MB?: string;
+  MAX_STORAGE_GB?: string;
+  MAX_DAILY_UPLOADS?: string;
+  MAX_DAILY_FILE_OPERATIONS?: string;
   ACCESS_MCP_CLIENT_ID?: string;
   OPERATIONS_TOKEN?: string;
   MAINTENANCE_MODE?: string;

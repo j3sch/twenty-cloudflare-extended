@@ -3,12 +3,18 @@ import { verifyPrivateBucket } from './private-bucket.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { bindDatabase, readConfig, workerDirectory } from './config.mjs';
+import {
+  bindDatabase,
+  configureFileBudget,
+  readConfig,
+  workerDirectory,
+} from './config.mjs';
 
 const environment = process.argv[2] ?? 'production';
 if (!['dev', 'production'].includes(environment))
   throw new Error('Expected dev or production');
 const config = await readConfig();
+configureFileBudget(config, environment, process.env);
 const mcpClientId = process.env.ACCESS_MCP_CLIENT_ID?.trim();
 const binding = JSON.parse(
   await readFile(

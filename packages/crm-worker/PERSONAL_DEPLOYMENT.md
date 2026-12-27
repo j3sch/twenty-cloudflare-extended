@@ -11,11 +11,12 @@ Diese Anleitung gilt für eine neue Installation unter `production`. Das CRM akz
 5. [R2 Standard](https://developers.cloudflare.com/r2/get-started/) für Anhänge aktivieren. Der Checkout ist separat. Oberhalb der [Freimengen](https://developers.cloudflare.com/r2/pricing/) können Kosten anfallen. Für den Anmeldecode brauchst du keinen eigenen E-Mail-Versand.
 6. Im [Cloudflare-Dashboard](https://dash.cloudflare.com/) unter **Manage Account → Billing → Billable Usage → Create budget alert** die eigene E-Mail-Adresse eintragen. Wenn verfügbar, Warnungen für 1, 5 und 10 USD anlegen. Diese [Budgetwarnungen](https://developers.cloudflare.com/billing/manage/budget-alerts/) gelten für das gesamte Konto. Sie stoppen keine Nutzung. Prüfe, wie viel R2 andere Projekte bereits verbrauchen.
 
-### Kostenschutz für den persönlichen Workspace
+### Optionale Speicher- und Kostenlimits
 
 - Für diese neue Installation einen eigenen leeren Bucket `twenty-files-extended-production` benutzen. Die Skripte prüfen bei Provisionierung und Deployment R2 Standard, deaktiviertes öffentliches `r2.dev` und keine eigenen Domains. Bei einer Abweichung brechen sie ab. Keine externen Zugriffe, öffentlichen Domains oder Lifecycle-Regeln zum Wechsel der Speicherklasse einrichten.
-- Der Worker begrenzt Uploads im Access-Modus auf 10 MB je Datei und 5 GB insgesamt (dezimal). Kleinere Dateityplimits bleiben bestehen. Offene Uploads und ausstehende Löschungen belegen Speicher bis zur Bereinigung. Bei vollem Speicher Anhänge entfernen und die Bereinigung abwarten.
-- Pro UTC-Tag sind 100 neue Uploads und 100 Übertragungsversuche erlaubt. Für kostenpflichtig messbare R2-Aufrufe stehen täglich 10.000 Einheiten zur Verfügung. Ein Upload reserviert eine, die Abschlussprüfung bis zu vier und ein Download zwei. Abgebrochene Anfragen verbrauchen die reservierten Einheiten ebenfalls. Nach Erreichen des Limits um 00:00 UTC erneut versuchen.
+- Die persönliche Produktionsvorlage aktiviert die Limits unabhängig von Cloudflare Access. Lokal und in `dev` sind sie standardmäßig aus. In `.wrangler/production.env` kannst du die Werte aus Schritt 2 ändern. Die Änderungen werden beim nächsten Deployment wirksam.
+- Offene Uploads und ausstehende Löschungen belegen Speicher bis zur Bereinigung. Bei vollem Speicher Anhänge entfernen und die Bereinigung abwarten.
+- Ein Übertragungsversuch reserviert eine Einheit, die Abschlussprüfung vier und ein Dateizugriff zwei. Auch abgebrochene Anfragen können Einheiten verbrauchen. Die Tageszähler beginnen um 00:00 UTC neu.
 - [Kostenlose Löschungen](https://developers.cloudflare.com/r2/pricing/) bleiben möglich. Nach fünf fehlgeschlagenen Versuchen endet der einzelne Bereinigungsauftrag. Die regelmäßige Bereinigung kann liegen gebliebene Dateien später erneut aufgreifen. Bei dauerhaften Fehlern R2-Berechtigungen und Worker-Logs prüfen.
 - Alle Zähler gelten pro Workspace. Andere Anwendungen, direkte Bucket-Zugriffe und nachträgliche Kontoänderungen liegen außerhalb dieser Grenzen. Es gibt keine garantierte Kostenobergrenze.
 
@@ -38,6 +39,18 @@ Die ignorierte Datei in einem Editor ausfüllen. Den API-Token auf das Zielkonto
 | ACCESS_AUD | 64-stelliger hexadezimaler AUD-Tag |
 | ACCESS_OWNER_EMAIL | Dieselbe einzelne E-Mail-Adresse wie in der Allow-Regel |
 
+Die folgenden Werte sind in `production.env.example` vorbelegt. Bei einem Upgrade kannst du die bestehende Datei um einzelne Einstellungen ergänzen. Fehlende Zahlen verwenden die Standardwerte.
+
+| Einstellung | Standardwert | Bedeutung |
+| --- | --- | --- |
+| `FILE_LIMITS_ENABLED` | `true` | Mit `false` die zusätzlichen Limits deaktivieren |
+| `MAX_FILE_SIZE_MB` | 10 | MB pro Datei |
+| `MAX_STORAGE_GB` | 5 | GB pro Workspace |
+| `MAX_DAILY_UPLOADS` | 100 | Jeweils eigene Tagesgrenze für neue Uploads und Übertragungsversuche |
+| `MAX_DAILY_FILE_OPERATIONS` | 10000 | Einheiten für Dateizugriffe pro Tag |
+
+Verwende positive ganze Zahlen und dezimale MB und GB. Die Prüfung von Dateitypen und Berechtigungen, die technischen Uploadgrenzen und die Prüfung des privaten Buckets bleiben aktiv. Das Ausschalten löscht weder Dateien noch bisherige Zähler. Die [Betriebsanleitung](OPERATIONS.md#optional-storage--cost-controls) beschreibt die Berechnung.
+
 ## 3. Lokal prüfen
 
 ```bash
@@ -46,7 +59,7 @@ node .yarn/releases/yarn-4.18.1.cjs nx build crm-worker
 cd packages/crm-worker
 npx tsgo -p tsconfig.json --noEmit
 npx vitest run --maxWorkers=2 --testTimeout=30000 --hookTimeout=60000 test/auth test/files test/events test/workspace-durable-object.spec.ts
-node --test scripts/private-bucket.test.mjs
+node --test scripts/*.test.mjs
 npx wrangler deploy --env production --dry-run --outdir dist
 ```
 

@@ -147,6 +147,7 @@
   "vars": {
     "MAINTENANCE_MODE": "false",
     "AUTH_MODE": "standard",
+    "FILE_LIMITS_ENABLED": "false",
   },
   "env": {
     "dev": {
@@ -156,6 +157,7 @@
       "vars": {
         "MAINTENANCE_MODE": "false",
         "AUTH_MODE": "standard",
+        "FILE_LIMITS_ENABLED": "false",
       },
       "d1_databases": [
         {
@@ -225,6 +227,7 @@
       "vars": {
         "MAINTENANCE_MODE": "false",
         "AUTH_MODE": "cloudflare-access",
+        "FILE_LIMITS_ENABLED": "true",
       },
       "d1_databases": [
         {

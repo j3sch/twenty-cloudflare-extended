@@ -1,5 +1,6 @@
 import { signToken } from '@/auth/token.service';
 import { FILE_UPLOAD_TOKEN_SECONDS } from '@/files/file.constants';
+import { readFileBudget } from '@/files/file-budget-config.util';
 import { fileRpc } from '@/files/file-rpc.util';
 import { signedFileUrl } from '@/files/file-url.util';
 import { receiveFileStream } from '@/files/receive-file-stream.util';
@@ -84,7 +85,7 @@ export const completeFileUpload = async (
       const completed = await validateFileContent(
         context.env.FILES,
         file,
-        context.env.AUTH_MODE === 'cloudflare-access'
+        readFileBudget(context.env)
           ? (size) =>
               fileRpc<void>(scope.stub, 'reserveSvg', {
                 id: file.id,

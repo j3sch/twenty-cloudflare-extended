@@ -24,6 +24,31 @@ Production requires ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_OWNER_EMAIL in add
 
 To add a custom hostname later, add its Worker route/domain, redeploy, and use that origin for the single workspace. Do not change an existing workspace origin without a migration.
 
+## Optional Storage & Cost Controls
+
+File budgets are independent of `AUTH_MODE`. An absent switch means off. The local and `dev` configurations explicitly disable budgets. The single-owner `production` template explicitly enables them to preserve existing limits on upgrade.
+
+| Worker variable | Default when enabled | Meaning |
+| --- | --- | --- |
+| `FILE_LIMITS_ENABLED` | `true` in the personal template | Use the string `true` or `false`. |
+| `MAX_FILE_SIZE_MB` | 10 | Decimal MB per file, including expansion during SVG sanitization |
+| `MAX_STORAGE_GB` | 5 | Decimal GB per workspace, including pending files and outstanding deletions |
+| `MAX_DAILY_UPLOADS` | 100 | Separate daily allowances for upload creation and transfer attempts |
+| `MAX_DAILY_FILE_OPERATIONS` | 10000 | Daily units for file operations, including retries |
+
+For scripted deployment, pass the desired values in the environment used by `scripts/deploy.mjs`. The personal template uses `.wrangler/production.env`. The script copies only these five settings into the selected environment's local Wrangler configuration. For direct Wrangler use, set strings in `vars` for the target environment. Redeploy to apply changes.
+
+For example, to allow 20 GB per workspace while retaining the other defaults, set these values in an environment file and omit the other three numeric settings.
+
+```dotenv
+FILE_LIMITS_ENABLED=true
+MAX_STORAGE_GB=20
+```
+
+When enabled, limits must be positive whole numbers. The provisioning and deployment scripts validate them before contacting Cloudflare. The workspace Durable Object validates them at startup. Set `FILE_LIMITS_ENABLED=false` to ignore numeric settings and skip new budget reservations. This keeps existing files and counters intact. Re-enabling includes all existing files and resumes any recorded usage for the same UTC day.
+
+A transfer reserves one unit, completion reserves four and a file read reserves two. The counters reset at midnight UTC. These conservative estimates cover the CRM's file paths only. Other applications, direct bucket access and other Cloudflare products can still incur charges. File type checks, the 100 MB general upload ceiling, stricter picture and SVG limits, permissions and private bucket checks apply even when budgeting is disabled.
+
 ## Isolated test deployment
 
 Playwright starts a local Worker with its own storage on port 3030. It can run without any Cloudflare account credentials. Finish the frontend build before starting it.

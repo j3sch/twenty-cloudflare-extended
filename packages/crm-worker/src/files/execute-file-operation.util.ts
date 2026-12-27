@@ -1,7 +1,8 @@
+import { type FileBudget } from '@/files/file-budget-config.util';
 import {
   reserveFileSpace,
   reserveFileOperations,
-} from '@/files/personal-file-budget.util';
+} from '@/files/file-budget.util';
 import { apiError } from '@/shared/errors/api-error.util';
 import { WorkspaceFileStore } from '@/files/workspace-file-store';
 import { type RecordQueryIdentity } from '@/workspace/record-api/types/record-query.type';
@@ -12,7 +13,7 @@ export const executeFileOperation = (
   input: Record<string, unknown>,
   identity?: RecordQueryIdentity,
   onboarding = false,
-  personal = false,
+  budget?: FileBudget,
 ) => {
   const store = new WorkspaceFileStore(sql);
   const id = String(input.id);
@@ -20,9 +21,9 @@ export const executeFileOperation = (
     case 'create': {
       if (!identity) throw apiError('Permission denied', 'FORBIDDEN');
       const file = store.create(input, identity, onboarding);
-      if (personal) {
-        reserveFileSpace(sql, file.declaredSize, file.declaredSize);
-        reserveFileOperations(sql, operation);
+      if (budget) {
+        reserveFileSpace(sql, budget, file.declaredSize, file.declaredSize);
+        reserveFileOperations(sql, budget, operation);
       }
       return file;
     }
@@ -33,17 +34,17 @@ export const executeFileOperation = (
       const size = Number(input.size);
       if (!Number.isSafeInteger(size) || size <= 0)
         throw apiError('Invalid file size');
-      if (personal && size > file.size) {
-        reserveFileSpace(sql, size, file.size);
+      if (budget && size > file.size) {
+        reserveFileSpace(sql, budget, size, file.size);
         sql.exec('UPDATE meta_file SET size = ? WHERE id = ?', size, id);
       }
       return null;
     }
     case 'get':
-      if (personal) reserveFileOperations(sql, operation);
+      if (budget) reserveFileOperations(sql, budget, operation);
       return store.find(id) ?? null;
     case 'claimUpload':
-      if (personal) reserveFileOperations(sql, operation);
+      if (budget) reserveFileOperations(sql, budget, operation);
       return store.claim(id, 'upload');
     case 'claimCompletion': {
       const file = store.claim(
@@ -53,8 +54,8 @@ export const executeFileOperation = (
         String(input.purpose),
         onboarding,
       );
-      if (personal && file.status !== 'UPLOADED')
-        reserveFileOperations(sql, operation);
+      if (budget && file.status !== 'UPLOADED')
+        reserveFileOperations(sql, budget, operation);
       return file;
     }
     case 'finishUpload':

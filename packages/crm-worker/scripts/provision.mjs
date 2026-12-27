@@ -1,7 +1,7 @@
 import { request } from './cloudflare-request.mjs';
 import { verifyPrivateBucket } from './private-bucket.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { readConfig, workerDirectory } from './config.mjs';
+import { configureFileBudget, readConfig, workerDirectory } from './config.mjs';
 
 const environment = process.argv[2] ?? 'production';
 if (!['dev', 'production'].includes(environment))
@@ -13,6 +13,7 @@ if (!accountId || !apiToken)
     'CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required',
   );
 const config = await readConfig();
+configureFileBudget(config, environment, process.env);
 const target = config.env[environment];
 const database = target.d1_databases[0];
 const databases = await request('d1/database?per_page=100');

@@ -1,3 +1,7 @@
+import {
+  FILE_BUDGET_KEYS,
+  readFileBudget,
+} from '../src/files/file-budget-config.util.ts';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -23,4 +27,13 @@ export const bindDatabase = (config, environment, binding, accountId) => {
     );
   database.database_id = binding.id;
   return config;
+};
+
+export const configureFileBudget = (config, environment, settings) => {
+  const variables = { ...config.env[environment].vars };
+  for (const key of FILE_BUDGET_KEYS) {
+    if (settings[key] !== undefined) variables[key] = settings[key];
+  }
+  readFileBudget(variables);
+  config.env[environment].vars = variables;
 };

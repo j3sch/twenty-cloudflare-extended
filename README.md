@@ -9,6 +9,12 @@ This community fork builds on [weiguangchao/twenty-cloudflare](https://github.co
 
 **Deployment model** — Local development uses the standard CRM login. The production template is designed for one owner using Cloudflare Access. Start with an empty database and a dedicated private R2 bucket. Review the [setup guide in German](packages/crm-worker/PERSONAL_DEPLOYMENT.md) before provisioning. GitHub workflows perform checks and generate reports only.
 
+## Optional Storage & Cost Controls
+
+The Worker can limit file size, storage and daily activity per workspace. Limits are off by default for local development and `dev`. The single-owner `production` template enables them. Set `FILE_LIMITS_ENABLED=false` to disable the extra quotas without changing authentication. File validation and private bucket checks still apply.
+
+See [file budget settings](packages/crm-worker/OPERATIONS.md#optional-storage--cost-controls) for the five variables, defaults and accounting rules. These limits cannot cap the bill for a Cloudflare account.
+
 ## Architecture
 
 A CRM that runs on Cloudflare Workers. The React frontend and GraphQL APIs share one origin; workspace records and metadata live in a SQLite Durable Object, instance accounts and sessions in D1, and uploaded files in R2. Queues deliver background file cleanup, email and webhook jobs.

@@ -1,17 +1,18 @@
+import { type FileBudget } from '@/files/file-budget-config.util';
 import { apiError } from '@/shared/errors/api-error.util';
-
-const MAX_FILE_BYTES = 10_000_000;
-const MAX_STORAGE_BYTES = 5_000_000_000;
-const MAX_DAILY_UPLOADS = 100;
-const MAX_DAILY_OPERATIONS = 10_000;
 
 export const reserveFileSpace = (
   sql: SqlStorage,
+  budget: FileBudget,
   size: number,
   reserved = 0,
 ) => {
-  if (size > MAX_FILE_BYTES)
-    throw apiError('File exceeds 10 MB', 'BAD_USER_INPUT', 'FILE_TOO_LARGE');
+  if (size > budget.maxFileMegabytes * 1_000_000)
+    throw apiError(
+      `File exceeds ${budget.maxFileMegabytes} MB`,
+      'BAD_USER_INPUT',
+      'FILE_TOO_LARGE',
+    );
   // Pending transfers and failed deletes still occupy their reservations.
   const { bytes } = sql
     .exec<{
@@ -20,9 +21,9 @@ export const reserveFileSpace = (
       'SELECT COALESCE(SUM(MAX("declaredSize", "size")), 0) AS bytes FROM "meta_file" WHERE "storageKey" IS NOT NULL',
     )
     .one();
-  if (bytes + size - reserved > MAX_STORAGE_BYTES)
+  if (bytes + size - reserved > budget.maxStorageGigabytes * 1_000_000_000)
     throw apiError(
-      'File storage exceeds 5 GB',
+      `File storage exceeds ${budget.maxStorageGigabytes} GB`,
       'BAD_USER_INPUT',
       'FILE_STORAGE_FULL',
     );
@@ -30,6 +31,7 @@ export const reserveFileSpace = (
 
 export const reserveFileOperations = (
   sql: SqlStorage,
+  budget: FileBudget,
   operation: 'create' | 'claimUpload' | 'claimCompletion' | 'get',
   now = Date.now(),
 ) => {
@@ -52,9 +54,9 @@ export const reserveFileOperations = (
   if (operation === 'claimUpload') usage.transfers++;
   usage.operations += operations;
   if (
-    usage.uploads > MAX_DAILY_UPLOADS ||
-    usage.transfers > MAX_DAILY_UPLOADS ||
-    usage.operations > MAX_DAILY_OPERATIONS
+    (operation === 'create' && usage.uploads > budget.maxDailyUploads) ||
+    (operation === 'claimUpload' && usage.transfers > budget.maxDailyUploads) ||
+    usage.operations > budget.maxDailyOperations
   )
     throw apiError(
       'Daily file limit reached. Try again after midnight UTC.',
