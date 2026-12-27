@@ -1,4 +1,15 @@
-# CRM on Cloudflare
+# Twenty Cloudflare Extended
+
+This community fork builds on [weiguangchao/twenty-cloudflare](https://github.com/weiguangchao/twenty-cloudflare) and [Twenty](https://github.com/twentyhq/twenty). The changes below were made in December 2026. The project retains the [AGPL-3.0 license](LICENSE).
+
+- Edit one or several records, confirm changes and keep relation filters and currency values in sync.
+- Save record layouts across an object, configure widget views and adjust column widths.
+- Manage roles and navigation. Use [MCP tools](packages/crm-worker/MCP.md) for layouts and custom fields with explicit role permissions.
+- [Compare both upstream projects](tools/upstream/README.md) and preview selected Twenty frontend changes locally.
+
+**Deployment model** — Local development uses the standard CRM login. The production template is designed for one owner using Cloudflare Access. Start with an empty database and a dedicated private R2 bucket. Review the [setup guide in German](packages/crm-worker/PERSONAL_DEPLOYMENT.md) before provisioning. GitHub workflows perform checks and generate reports only.
+
+## Architecture
 
 A CRM that runs on Cloudflare Workers. The React frontend and GraphQL APIs share one origin; workspace records and metadata live in a SQLite Durable Object, instance accounts and sessions in D1, and uploaded files in R2. Queues deliver background file cleanup, email and webhook jobs.
 
@@ -54,6 +65,6 @@ Playwright creates temporary local storage and starts its own Worker on port 303
 
 ## Deployment and recovery
 
-Start with workers.dev. Resource provisioning, secrets, deployment, logs and recovery are documented in [OPERATIONS.md](packages/crm-worker/OPERATIONS.md). The migration scope and evidence are in [CLOUDFLARE_MIGRATION.md](CLOUDFLARE_MIGRATION.md).
+Review resource names in `packages/crm-worker/wrangler.jsonc` first. Provisioning can reuse existing resources with matching names. Account-specific bindings and secrets stay in ignored files. Keep them out of patches, logs and support requests. Resource provisioning, secrets, deployment, logs and recovery are documented in [OPERATIONS.md](packages/crm-worker/OPERATIONS.md). The original port’s migration notes are in [CLOUDFLARE_MIGRATION.md](CLOUDFLARE_MIGRATION.md).
 
 CRM is a modified version of the open-source Twenty CRM and is licensed under [AGPL-3.0](LICENSE).

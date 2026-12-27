@@ -10,7 +10,7 @@ npx wrangler d1 migrations apply twenty-core --local
 npx wrangler dev
 ```
 
-Use `--remote` for the production database during deployment. Workspace DO migration `0008-initialize-integrations` runs automatically when each workspace starts. Build `crm-emails` before building or testing the Worker; Nx's dependency build already includes it.
+For production, the [deployment script](OPERATIONS.md) applies migrations using the local account binding. Workspace DO migration `0008-initialize-integrations` runs automatically when each workspace starts. Build `crm-emails` before building or testing the Worker; Nx's dependency build already includes it.
 
 ## Email
 

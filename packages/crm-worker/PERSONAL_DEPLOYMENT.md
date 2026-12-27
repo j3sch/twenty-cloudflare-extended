@@ -52,14 +52,14 @@ npx wrangler deploy --env production --dry-run --outdir dist
 
 ## 4. Im Zielkonto bereitstellen
 
-In `packages/crm-worker` bleiben. Erst die Namen in `wrangler.jsonc` prüfen. Die folgenden Befehle verändern das Konto. Das erste Skript erstellt fehlende Ressourcen und übernimmt vorhandene mit gleichem Namen. Es schreibt die D1-ID in die Konfiguration. Für diese Installation eine leere Datenbank verwenden. Westeuropa ist ein Standortwunsch und keine Garantie für EU-Datenhaltung.
+In `packages/crm-worker` bleiben. Erst die Namen in `wrangler.jsonc` prüfen. Die folgenden Befehle verändern das Konto. Das erste Skript erstellt fehlende Ressourcen und übernimmt vorhandene mit gleichem Namen. Es speichert die Konto- und Datenbankzuordnung lokal in `.wrangler/binding.production.json`. Das Deployment erzeugt daraus `wrangler.production.local.jsonc`. Beide Dateien sind von Git ausgeschlossen. Für diese Installation eine leere Datenbank verwenden. Die Skripte legen keine Region fest.
 
 ```bash
 node --env-file=.wrangler/production.env scripts/provision.mjs production
 node --env-file=.wrangler/production.env scripts/deploy.mjs production
 ```
 
-Das Deployment prüft die Access-Einstellungen, wendet die D1-Migrationen an und lädt Code und Secrets zusammen hoch. Die generierten Schlüssel in `.wrangler/secrets.production.json` verschlüsselt sichern und für erneute Deployments behalten. Keine der beiden lokalen Dateien teilen oder einchecken.
+Das Deployment prüft die Access-Einstellungen, wendet die D1-Migrationen an und lädt Code und Secrets zusammen hoch. Die generierten Schlüssel in `.wrangler/secrets.production.json` verschlüsselt sichern und für erneute Deployments behalten. Lokale Konfiguration und Zugangsdaten weder teilen noch einchecken.
 
 ## 5. Funktion prüfen
 

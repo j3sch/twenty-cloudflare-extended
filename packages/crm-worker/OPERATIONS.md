@@ -1,8 +1,8 @@
 # Worker operations
 
-Use Node 26 and run commands here unless a different directory is shown. Initial acceptance targets workers.dev; no custom domain or DNS changes are needed. `wrangler.jsonc` has isolated `dev` and `production` resources. D1, R2 and the first lookup of every workspace Durable Object request Western Europe placement; placement hints are best effort.
+Use Node 26 and run commands here unless a different directory is shown. Initial acceptance targets workers.dev; no custom domain or DNS changes are needed. `wrangler.jsonc` has isolated `dev` and `production` resources. No region is pinned by these scripts.
 
-For this personal deployment, follow [the Cloudflare Access setup](PERSONAL_DEPLOYMENT.md) first.
+For single-owner production, follow [the Cloudflare Access setup](PERSONAL_DEPLOYMENT.md) first.
 
 ## Provision and deploy
 
@@ -20,7 +20,7 @@ Provisioning reuses resources with the configured names, creates missing ones, a
 
 Deployment creates stable random `APP_SECRET` and `OPERATIONS_TOKEN` values and stores them in the ignored, mode-0600 `.wrangler/secrets.production.json`. It applies D1 migrations and deploys the Worker with its secrets. Keep an encrypted operator copy outside this checkout before removing local state; rotating `APP_SECRET` invalidates session and file tokens. CI requires stable `APP_SECRET` and `OPERATIONS_TOKEN` secrets from its environment and refuses to generate replacements.
 
-Production requires ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_OWNER_EMAIL in addition to the deployment credentials. Set these as production environment secrets for GitHub Actions and provision the D1 ID first. Only the standard development mode supports the other login providers in INTEGRATIONS.md.
+Production requires ACCESS_TEAM_DOMAIN, ACCESS_AUD and ACCESS_OWNER_EMAIL in addition to the deployment credentials. Provide them locally as documented in the setup guide. Provision the binding before deploying. Only the standard development mode supports the other login providers in INTEGRATIONS.md.
 
 To add a custom hostname later, add its Worker route/domain, redeploy, and use that origin for the single workspace. Do not change an existing workspace origin without a migration.
 
@@ -37,7 +37,7 @@ node scripts/deploy.mjs dev
 
 Provisioning requires a free D1 slot. Leave the placeholder binding in place if the account is full. Use local tests until a dedicated database is available. Remote functional tests require a private service binding or protected route.
 
-The public workflows only validate code and generate reports. Use the private environment file for operator deployments. The generated wrangler.<environment>.local.jsonc stays on this machine. Use it with --config for direct remote Wrangler commands.
+The public workflows only validate code and generate reports. Use the private environment file for operator deployments. The generated `wrangler.<environment>.local.jsonc` stays on this machine. Use it with --config for direct remote Wrangler commands.
 
 ## Logs and capacity
 
@@ -54,8 +54,8 @@ D1 Time Travel is always enabled: Workers Paid retains 30 days and Workers Free 
 3. Get a D1 bookmark and restore using Wrangler:
 
    ```bash
-   npx wrangler d1 time-travel info CORE_DB --env production --json
-   npx wrangler d1 time-travel restore CORE_DB --env production --bookmark <bookmark> --json
+   npx wrangler d1 time-travel info CORE_DB --config wrangler.production.local.jsonc --env production --json
+   npx wrangler d1 time-travel restore CORE_DB --config wrangler.production.local.jsonc --env production --bookmark <bookmark> --json
    ```
 
 4. Call `POST /cloudflare/operations` with `Authorization: Bearer <OPERATIONS_TOKEN>`. Use an operator script with the token in memory; do not paste it into command history. JSON requests use `workspaceId` and one action: `snapshot`, `prepare-restore` with `bookmark`, or `restart`. `prepare-restore` returns an `undoBookmark`; save it before restarting. Restart aborts its own RPC connection, so verify the subsequent snapshot/readback rather than treating the interrupted response as failure.
