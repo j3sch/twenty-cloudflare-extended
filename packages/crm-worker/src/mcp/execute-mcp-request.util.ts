@@ -1,3 +1,4 @@
+import { type MetadataWriter } from '@/mcp/layout-tools.util';
 import { GraphQLError } from 'graphql';
 import { isPlainObject } from 'crm-shared/utils';
 
@@ -18,6 +19,7 @@ export const executeMcpRequest = (
   context: RecordQueryContext,
   executeQuery: (input: RecordQueryInput) => string,
   metaMode: boolean,
+  writeMetadata?: MetadataWriter,
 ): McpResponse | null => {
   if (request.id === undefined) return null;
   const response = (result: unknown): McpResponse => ({
@@ -65,7 +67,7 @@ export const executeMcpRequest = (
   if (request.method === 'prompts/list') return response({ prompts: [] });
   if (!['tools/list', 'tools/call'].includes(request.method))
     return failure(-32601, 'Method not found');
-  const tools = buildMcpTools(context, executeQuery);
+  const tools = buildMcpTools(context, executeQuery, writeMetadata);
   if (request.method === 'tools/list') {
     if (parameters.cursor !== undefined)
       return failure(-32602, 'Invalid tool cursor');
@@ -73,7 +75,9 @@ export const executeMcpRequest = (
       tools: [...tools.values()]
         .filter((tool) =>
           metaMode
-            ? tool.category !== 'DATABASE_CRUD'
+            ? tool.category === 'DISCOVERY' ||
+              tool.name === 'list_object_metadata_names' ||
+              tool.name === 'get_object_metadata'
             : tool.category !== 'DISCOVERY',
         )
         .map(listMcpTool),

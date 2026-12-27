@@ -872,3 +872,118 @@ it('returns JSON-RPC errors for malformed messages, unsupported methods and inva
     expect(response.headers.get('allow')).toBe('POST');
   }
 });
+
+it('scopes layout and data model tools to grants, moves cards and avoids duplicate relations', async () => {
+  const tools = async () =>
+    Object.values(
+      (await successfulCall('get_tool_catalog', { categories: ['METADATA'] }))
+        .catalog as Record<string, { name: string }[]>,
+    )
+      .flat()
+      .map((tool) => tool.name);
+  expect(await tools()).not.toContain('create_page_layout_widget');
+  const grant = async (permissionFlagKeys: string[]) =>
+    metadataRequest(
+      connection,
+      'mutation($input:UpsertPermissionFlagsInput!){upsertPermissionFlags(upsertPermissionFlagsInput:$input){flag}}',
+      { input: { roleId, permissionFlagKeys } },
+    );
+  await grant(['DATA_MODEL']);
+  expect(await tools()).not.toContain('create_page_layout_widget');
+  const company = standardMetadata.tables.objectMetadata.find(
+    (row) => row.nameSingular === 'company',
+  )!;
+  const object = await successfulCall('create_custom_object', {
+    labelSingular: 'Meeting',
+    labelPlural: 'Meetings',
+    nameSingular: 'meeting',
+    namePlural: 'meetings',
+  });
+  const relation = await successfulCall('create_custom_field', {
+    objectMetadataId: object.id,
+    name: 'organizer',
+    label: 'Organizer',
+    type: 'RELATION',
+    targetObjectMetadataId: company.id,
+    targetFieldLabel: 'Organized meetings',
+  });
+  const inverse = (
+    relation.fields as { objectMetadataId: string; id: string }[]
+  ).find((field) => field.objectMetadataId === company.id)!;
+  const list = async () =>
+    (
+      (
+        await successfulCall('list_record_page_layouts', {
+          objectMetadataId: company.id,
+        })
+      ).layouts as {
+        id: string;
+        updatedAt: string;
+        tabs: {
+          id: string;
+          title: string;
+          widgets: { id: string; title: string }[];
+        }[];
+      }[]
+    )[0];
+  await grant(['LAYOUTS']);
+  expect(await tools()).not.toContain('create_custom_field');
+  expect(await tools()).toContain('create_page_layout_widget');
+  const meta = (await request('tools/list', undefined, '/mcp?mode=meta')).body
+    .result!.tools!;
+  expect(meta).toHaveLength(5);
+  const layout = await list();
+  const pageLayoutId = layout.id;
+  const home = layout.tabs[0];
+  const input = {
+    pageLayoutId,
+    pageLayoutTabId: home.id,
+    fieldMetadataId: inverse.id,
+  };
+  const { widgetId } = await successfulCall('create_page_layout_widget', input);
+  expect(
+    await successfulCall('create_page_layout_widget', input),
+  ).toMatchObject({ widgetId, created: false });
+  expect((await list()).tabs[0].widgets).toHaveLength(home.widgets.length + 1);
+  expect(
+    (
+      await call('update_page_layout_widget', {
+        pageLayoutId,
+        widgetId,
+        title: 'Stale',
+        expectedUpdatedAt: layout.updatedAt,
+      })
+    ).isError,
+  ).toBe(true);
+  const { pageLayoutTabId } = await successfulCall('create_page_layout_tab', {
+    pageLayoutId,
+    title: 'New tab',
+  });
+  await successfulCall('update_page_layout_tab', {
+    pageLayoutId,
+    pageLayoutTabId,
+    title: 'Events',
+    index: 1,
+  });
+  await successfulCall('update_page_layout_widget', {
+    pageLayoutId,
+    widgetId,
+    pageLayoutTabId,
+    index: 0,
+    title: 'Meetings',
+  });
+  expect((await list()).tabs[1]).toMatchObject({
+    title: 'Events',
+    widgets: [{ id: widgetId, title: 'Meetings' }],
+  });
+  await grant([]);
+  expect(await tools()).not.toContain('list_record_page_layouts');
+  expect(
+    (
+      await call('execute_tool', {
+        toolName: 'create_page_layout_widget',
+        arguments: input,
+      })
+    ).isError,
+  ).toBe(true);
+});

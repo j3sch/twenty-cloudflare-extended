@@ -553,6 +553,13 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
               identity,
             ),
           metaMode,
+          (operation) => {
+            const result = runMetadataOperation(this.ctx.storage, operation);
+            if (result.status === 'fail')
+              throw apiError(result.failure.message);
+            this.ctx.waitUntil(this.deliverRealtimeEvents());
+            return result.value;
+          },
         ),
       });
     } catch (error) {

@@ -33,6 +33,19 @@ Use the key on the same origin as the workspace. Every request validates the key
 
 Existing authenticated workspace sessions also work, with the same session-cookie marker and CSRF checks as the frontend. Requests with an Origin header must match the endpoint origin. Use `/mcp/v1` below for interactive user authorization.
 
+## Data model and record layouts
+
+Discover these tools with `get_tool_catalog` in the `METADATA` category. The server checks the current role on each request. Layout changes affect every record using the page.
+
+| Permission | Tools | Scope |
+| --- | --- | --- |
+| `DATA_MODEL` | `create_custom_object`, `create_custom_field` | Create an object with its initial views or a nullable text, number, boolean, date, date-time or many-to-one relation field. Relations also create the inverse field. |
+| `LAYOUTS` | `list_record_page_layouts` | Read active tabs and widgets for accessible objects. |
+| `LAYOUTS` | `create_page_layout_tab`, `update_page_layout_tab` | Add a vertical list tab, change a title or icon, or reorder tabs. |
+| `LAYOUTS` | `create_page_layout_widget`, `update_page_layout_widget` | Add a field card once per page, rename a widget or move it within or between vertical lists. |
+
+Use `get_object_metadata` with `includeFields` to resolve IDs. Pass the page's `updatedAt` as `expectedUpdatedAt` to reject outdated edits. Positions use zero-based `index` values. Read the page again after each change. Editing shared views inside widgets through the UI also requires `VIEWS`.
+
 ## User-authorized connections
 
 Add `https://crm.example.com/mcp/v1` (or `/mcp/v1?mode=meta`) as a remote Streamable HTTP server in an OAuth-capable MCP client. The client discovers authorization automatically, opens the CRM login/consent page, and exchanges an authorization code using PKCE S256. No API key is required. The tool schemas, arguments and results match `/mcp`.

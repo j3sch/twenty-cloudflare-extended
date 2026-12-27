@@ -1,3 +1,4 @@
+import { addLayoutTools, type MetadataWriter } from '@/mcp/layout-tools.util';
 import {
   coerceInputValue,
   GraphQLBoolean,
@@ -41,6 +42,7 @@ export const listMcpTool = (tool: McpTool) => ({
 export const buildMcpTools = (
   context: RecordQueryContext,
   executeQuery: (input: RecordQueryInput) => string,
+  writeMetadata?: MetadataWriter,
 ) => {
   const tools = new Map<string, McpTool>();
   const inputType = createMcpInputTypes(context);
@@ -403,6 +405,16 @@ export const buildMcpTools = (
                       label: field.label,
                       isNullable: field.isNullable,
                       options: field.options,
+                      ...(field.relationTargetObjectMetadataId &&
+                      objects.some(
+                        (target) =>
+                          target.id === field.relationTargetObjectMetadataId,
+                      )
+                        ? {
+                            relationTargetObjectMetadataId:
+                              field.relationTargetObjectMetadataId,
+                          }
+                        : {}),
                     })),
                 }
               : {}),
@@ -435,6 +447,7 @@ export const buildMcpTools = (
       ),
     }),
   );
+  if (writeMetadata) addLayoutTools(context, add, writeMetadata);
   add(
     'get_tool_catalog',
     'Discover available CRM tools, optionally filtered by category.',
