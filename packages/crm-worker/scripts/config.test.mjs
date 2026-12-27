@@ -7,7 +7,7 @@ const binding = {
   name: 'twenty-core-extended-dev',
   id: '12345678-1111-4444-8888-0123456789ab',
 };
-test('injects only the requested environment binding', async () => {
+await test('injects only the requested environment binding', async () => {
   const config = bindDatabase(await readConfig(), 'dev', binding, 'test');
   assert.equal(config.env.dev.d1_databases[0].database_id, binding.id);
   assert.equal(
@@ -25,7 +25,7 @@ test('injects only the requested environment binding', async () => {
     config.env.production.queues.producers[0].queue,
   );
 });
-test('refuses another account, environment or placeholder', async () => {
+await test('refuses another account, environment or placeholder', async () => {
   const config = await readConfig();
   assert.throws(() => bindDatabase(config, 'dev', binding, 'another'));
   assert.throws(() => bindDatabase(config, 'production', binding, 'test'));

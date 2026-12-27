@@ -14,13 +14,13 @@ const verify = (overrides = {}) =>
     'files',
   );
 
-test('accepts a private Standard bucket', () => verify());
-test('rejects metered storage without a free allocation', () =>
+await test('accepts a private Standard bucket', () => verify());
+await test('rejects metered storage without a free allocation', () =>
   assert.rejects(
     verify({ 'r2/buckets/files': { storage_class: 'InfrequentAccess' } }),
     /Standard/,
   ));
-test('rejects public access or incomplete domain information', async () => {
+await test('rejects public access or incomplete domain information', async () => {
   for (const overrides of [
     { 'r2/buckets/files/domains/managed': { enabled: true } },
     { 'r2/buckets/files/domains/custom': { domains: [{ enabled: true }] } },

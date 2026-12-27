@@ -16,7 +16,9 @@ export const reserveFileSpace = (
   const { bytes } = sql
     .exec<{
       bytes: number;
-    }>('SELECT COALESCE(SUM(MAX("declaredSize", "size")), 0) AS bytes FROM "meta_file" WHERE "storageKey" IS NOT NULL')
+    }>(
+      'SELECT COALESCE(SUM(MAX("declaredSize", "size")), 0) AS bytes FROM "meta_file" WHERE "storageKey" IS NOT NULL',
+    )
     .one();
   if (bytes + size - reserved > MAX_STORAGE_BYTES)
     throw apiError(
@@ -41,7 +43,10 @@ export const reserveFileOperations = (
       uploads: number;
       transfers: number;
       operations: number;
-    }>('SELECT uploads, transfers, operations FROM sys_fileBudget WHERE day = ?', day)
+    }>(
+      'SELECT uploads, transfers, operations FROM sys_fileBudget WHERE day = ?',
+      day,
+    )
     .toArray()[0] ?? { uploads: 0, transfers: 0, operations: 0 };
   if (operation === 'create') usage.uploads++;
   if (operation === 'claimUpload') usage.transfers++;

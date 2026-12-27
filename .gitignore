@@ -73,6 +73,8 @@ screenshots/
 # Local credentials and per-installation configuration
 .env.*
 *.env
+.mcp.json
+.dev.vars
 .dev.vars.*
 !.env.example
 !*.env.example
