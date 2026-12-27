@@ -261,3 +261,37 @@ it('merges records, preserves priority values, unifies email lists and rewires r
         .one().deletedAt,
     ).toBeTruthy();
   }));
+
+it.each([null, 0, 10000000])(
+  'merges the amount and its currency together when the preferred amount is %s',
+  async (amountMicros) =>
+    runInNewWorkspace(({ storage: { sql } }, instance) => {
+      const identity = createRecordIdentity(instance);
+      const amounts = [
+        { amountMicros, currencyCode: 'USD' },
+        { amountMicros: 125000000, currencyCode: 'EUR' },
+      ];
+      const ids = amounts.map((amount, index) =>
+        insertRecord(sql, 'opportunity', {
+          name: 'Offer ' + index,
+          stage: 'NEW',
+          amount,
+        }),
+      );
+      for (const dryRun of [true, false]) {
+        const result = queryRecords<{
+          mergeOpportunities: {
+            amount: { amountMicros: number; currencyCode: string };
+          };
+        }>(
+          instance,
+          identity,
+          'mutation($ids:[UUID!]!, $dryRun:Boolean!) { mergeOpportunities(ids:$ids,conflictPriorityIndex:0,dryRun:$dryRun) { amount {amountMicros currencyCode} } }',
+          { ids, dryRun },
+        );
+        expect(result.mergeOpportunities.amount).toEqual(
+          amounts[amountMicros === null ? 1 : 0],
+        );
+      }
+    }),
+);
