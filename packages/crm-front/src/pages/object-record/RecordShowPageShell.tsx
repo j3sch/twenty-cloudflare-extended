@@ -1,3 +1,4 @@
+import { EditRecordButton } from '@/object-record/record-show/components/EditRecordButton';
 import { type ErrorLike } from '@apollo/client';
 import { type ReactNode } from 'react';
 import { isDefined } from 'crm-shared/utils';
@@ -97,6 +98,14 @@ export const RecordShowPageShell = ({
             >
               {!isInSidePanel && (
                 <>
+                  {record &&
+                    !record.deletedAt &&
+                    !isLayoutCustomizationModeEnabled && (
+                      <EditRecordButton
+                        objectNameSingular={objectNameSingular}
+                        objectRecordId={objectRecordId}
+                      />
+                    )}
                   <RecordShowCommandMenu />
                   {headerActions}
                   {!isLayoutCustomizationModeEnabled && (

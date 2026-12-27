@@ -7,6 +7,7 @@ import type { SidePanelPages } from 'crm-shared/types';
 import { type IconComponent } from 'crm-ui/icon';
 
 type SidePanelNavigationStackItemBase = {
+  recordToUpdate?: { objectNameSingular: string; objectRecordId: string };
   pageTitle: string;
   pageIcon: IconComponent;
   pageIconColor?: string;

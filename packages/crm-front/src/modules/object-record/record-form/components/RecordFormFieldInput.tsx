@@ -51,7 +51,7 @@ type RecordFormFieldInputProps = {
     FieldDefinition<FieldMetadata>,
     'fieldMetadataId' | 'label' | 'metadata' | 'type' | 'defaultValue'
   >;
-  defaultValue: JsonValue;
+  defaultValue: JsonValue | undefined;
   onChange: (value: JsonValue) => void;
   onClear?: () => void;
   readonly?: boolean;

@@ -17,6 +17,10 @@ let mockRecordResource: {
   error: undefined,
 };
 
+jest.mock('@/object-record/record-show/components/EditRecordButton', () => ({
+  EditRecordButton: () => <button>Edit field values</button>,
+}));
+
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: () => mockParameters,

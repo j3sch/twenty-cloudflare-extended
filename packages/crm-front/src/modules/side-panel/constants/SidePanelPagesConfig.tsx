@@ -1,3 +1,6 @@
+import { SidePanelRecordUpdateFormPage } from '@/side-panel/pages/record-update-form/components/SidePanelRecordUpdateFormPage';
+import { SidePanelCommandMenuEditPage } from '@/command-menu-item/edit/components/SidePanelCommandMenuEditPage';
+import { SidePanelUpdateMultipleRecords } from '@/side-panel/pages/record-page/components/SidePanelUpdateMultipleRecords';
 import { SidePanelCommandMenuItemDisplayPage } from '@/command-menu-item/display/components/SidePanelCommandMenuItemDisplayPage';
 import { SidePanelRoutedPage } from '@/side-panel/routing/components/SidePanelRoutedPage';
 import { SidePanelCreateRelatedRecordPage } from '@/side-panel/pages/create-related-record/components/SidePanelCreateRelatedRecordPage';
@@ -24,6 +27,9 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
   React.ReactNode
 >([
   [SidePanelPages.CommandMenuDisplay, <SidePanelCommandMenuItemDisplayPage />],
+  [SidePanelPages.RecordUpdateForm, <SidePanelRecordUpdateFormPage />],
+  [SidePanelPages.CommandMenuEdit, <SidePanelCommandMenuEditPage />],
+  [SidePanelPages.UpdateRecords, <SidePanelUpdateMultipleRecords />],
   [SidePanelPages.MergeRecords, <SidePanelMergeRecordPage />],
   [SidePanelPages.MergeWithRecord, <SidePanelMergeWithRecordPage />],
   [SidePanelPages.EditRichText, <SidePanelEditRichTextPage />],

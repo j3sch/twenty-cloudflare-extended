@@ -6,6 +6,7 @@ export enum SidePanelPages {
   ViewRecords = 'view-records',
   MergeRecords = 'merge-records',
   MergeWithRecord = 'merge-with-record',
+  RecordUpdateForm = 'record-update-form',
   UpdateRecords = 'update-records',
   EditRichText = 'edit-rich-text',
   // Deprecated: use AskAI.
