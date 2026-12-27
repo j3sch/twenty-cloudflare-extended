@@ -8,9 +8,13 @@ export type OAuthBinding = {
 };
 
 export const oauthProviders = (env?: Env) => ({
-  google: Boolean(env?.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
-  microsoft: Boolean(env?.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET),
-  password: true,
+  google:
+    env?.AUTH_MODE !== 'cloudflare-access' &&
+    Boolean(env?.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+  microsoft:
+    env?.AUTH_MODE !== 'cloudflare-access' &&
+    Boolean(env?.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET),
+  password: env?.AUTH_MODE !== 'cloudflare-access',
   magicLink: false,
   sso: [],
 });

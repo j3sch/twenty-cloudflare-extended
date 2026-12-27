@@ -47,6 +47,20 @@ import { FILE_MUTATION_RESOLVERS } from '@/metadata-api/file.resolvers';
 import { createEventStream } from '@/metadata-api/subscriptions/create-event-stream.util';
 import { EVENT_STREAM_MUTATION_RESOLVERS } from '@/metadata-api/subscriptions/event-stream.resolvers';
 
+const DISABLED_ACCESS_MUTATIONS = new Set([
+  ...Object.keys(EMAIL_AUTH_MUTATION_RESOLVERS),
+  ...Object.keys(INVITATION_MUTATION_RESOLVERS),
+  'signIn',
+  'signUp',
+  'signUpInWorkspace',
+  'signUpInNewWorkspace',
+  'getLoginTokenFromCredentials',
+  'getAuthTokensFromLoginToken',
+  'sendInvitations',
+  'deleteUser',
+  'deleteUserFromWorkspace',
+]);
+
 const zeroValue = (type: GraphQLOutputType): unknown => {
   if (!isNonNullType(type)) return null;
   const inner = type.ofType;
@@ -132,13 +146,17 @@ export const buildMetadataSchema = () => {
     if (!isObjectType(type) || type.name.startsWith('__')) continue;
     for (const field of Object.values(type.getFields())) {
       if (type === query) {
-        field.resolve =
+        const resolver =
           INTEGRATION_QUERY_RESOLVERS[field.name] ??
           EMAIL_AUTH_QUERY_RESOLVERS[field.name] ??
           INVITATION_QUERY_RESOLVERS[field.name] ??
           MEMBER_QUERY_RESOLVERS[field.name] ??
           METADATA_QUERY_RESOLVERS[field.name] ??
-          AUTH_QUERY_RESOLVERS[field.name] ??
+          AUTH_QUERY_RESOLVERS[field.name];
+        if (!resolver)
+          field.extensions = { ...field.extensions, unimplemented: true };
+        field.resolve =
+          resolver ??
           (async (_source, _arguments, context: MetadataContext) => {
             await context.requireAuth();
             return isListType(
@@ -148,7 +166,7 @@ export const buildMetadataSchema = () => {
               : zeroValue(field.type);
           });
       } else if (type === mutation) {
-        field.resolve =
+        const resolver =
           INTEGRATION_MUTATION_RESOLVERS[field.name] ??
           EMAIL_AUTH_MUTATION_RESOLVERS[field.name] ??
           INVITATION_MUTATION_RESOLVERS[field.name] ??
@@ -157,7 +175,11 @@ export const buildMetadataSchema = () => {
           FILE_MUTATION_RESOLVERS[field.name] ??
           METADATA_WRITE_RESOLVERS[field.name] ??
           METADATA_MUTATION_RESOLVERS[field.name] ??
-          AUTH_MUTATION_RESOLVERS[field.name] ??
+          AUTH_MUTATION_RESOLVERS[field.name];
+        if (!resolver)
+          field.extensions = { ...field.extensions, unimplemented: true };
+        field.resolve =
+          resolver ??
           (async (_source, _arguments, context: MetadataContext) => {
             await context.requireAuth();
             throw apiError(
@@ -165,6 +187,19 @@ export const buildMetadataSchema = () => {
               'NOT_IMPLEMENTED',
             );
           });
+        if (DISABLED_ACCESS_MUTATIONS.has(field.name)) {
+          const resolve = field.resolve;
+          field.resolve = (
+            source,
+            parameters,
+            context: MetadataContext,
+            info,
+          ) => {
+            if (context.env.AUTH_MODE === 'cloudflare-access')
+              throw apiError('Unavailable with Cloudflare Access', 'FORBIDDEN');
+            return resolve(source, parameters, context, info);
+          };
+        }
       } else if (
         type === subscription &&
         field.name === 'onEventSubscription'

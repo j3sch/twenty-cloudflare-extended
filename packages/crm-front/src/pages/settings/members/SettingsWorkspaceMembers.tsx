@@ -1,3 +1,4 @@
+import { useIsCloudflareAccessEnabled } from '@/client-config/hooks/useIsCloudflareAccessEnabled';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { SettingsPath } from 'crm-shared/types';
 import { getSettingsPath } from 'crm-shared/utils';
@@ -26,13 +27,16 @@ const MEMBERS_TAB_ROLES_ID = 'roles';
 const SETTINGS_MEMBERS_HERO_INSTANCE_ID_PREFIX = 'settings-members-hero';
 
 export const SettingsWorkspaceMembers = () => {
+  const isCloudflareAccessEnabled = useIsCloudflareAccessEnabled();
   const { t } = useLingui();
 
   const hasRolesPermission = useHasPermissionFlag(PermissionFlagType.ROLES);
 
   const tabs = [
     { id: MEMBERS_TAB_TEAM_ID, title: t`Team`, Icon: IconUsers },
-    { id: MEMBERS_TAB_INVITE_ID, title: t`Invite`, Icon: IconUserPlus },
+    ...(isCloudflareAccessEnabled
+      ? []
+      : [{ id: MEMBERS_TAB_INVITE_ID, title: t`Invite`, Icon: IconUserPlus }]),
     ...(hasRolesPermission
       ? [{ id: MEMBERS_TAB_ROLES_ID, title: t`Roles`, Icon: IconLock }]
       : []),

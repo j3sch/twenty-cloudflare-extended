@@ -1,3 +1,4 @@
+import { useIsCloudflareAccessEnabled } from '@/client-config/hooks/useIsCloudflareAccessEnabled';
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
 import { SettingsCard } from '@/settings/components/SettingsCard';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
@@ -20,6 +21,7 @@ import { IconShield } from 'crm-ui/icon';
 import { Status } from 'crm-ui/primitives/data-display';
 
 export const SettingsProfile = () => {
+  const isCloudflareAccessEnabled = useIsCloudflareAccessEnabled();
   const { t } = useLingui();
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
 
@@ -68,27 +70,29 @@ export const SettingsProfile = () => {
           />
           <EmailField />
         </Section.Root>
-        <Section.Root>
-          <Section.Header
-            title={t`Two Factor Authentication`}
-            description={t`Enhances security by requiring a code along with your password`}
-          />
-          <SettingsCard
-            to={getSettingsPath(
-              SettingsPath.TwoFactorAuthenticationStrategyConfig,
-              { twoFactorAuthenticationStrategy: 'TOTP' },
-            )}
-            title={t`Authenticator App`}
-            Icon={<IconShield />}
-            Status={
-              has2FAMethod ? (
-                <Status color="turquoise">{t`Active`}</Status>
-              ) : (
-                <Status color="gray">{t`Deactivated`}</Status>
-              )
-            }
-          />
-        </Section.Root>
+        {!isCloudflareAccessEnabled && (
+          <Section.Root>
+            <Section.Header
+              title={t`Two Factor Authentication`}
+              description={t`Enhances security by requiring a code along with your password`}
+            />
+            <SettingsCard
+              to={getSettingsPath(
+                SettingsPath.TwoFactorAuthenticationStrategyConfig,
+                { twoFactorAuthenticationStrategy: 'TOTP' },
+              )}
+              title={t`Authenticator App`}
+              Icon={<IconShield />}
+              Status={
+                has2FAMethod ? (
+                  <Status color="turquoise">{t`Active`}</Status>
+                ) : (
+                  <Status color="gray">{t`Deactivated`}</Status>
+                )
+              }
+            />
+          </Section.Root>
+        )}
         {canChangePassword && (
           <Section.Root>
             <SetOrChangePassword />
@@ -96,9 +100,11 @@ export const SettingsProfile = () => {
         )}
         <SettingsProfileDevicesSection />
         <SettingsMcpConnectionsSection />
-        <Section.Root>
-          <DeleteAccount />
-        </Section.Root>
+        {!isCloudflareAccessEnabled && (
+          <Section.Root>
+            <DeleteAccount />
+          </Section.Root>
+        )}
       </SettingsPageContainer>
     </SettingsPageLayout>
   );

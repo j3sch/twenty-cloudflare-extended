@@ -17,6 +17,7 @@ export type RecordQueryInput = {
 export type RecordQueryIdentity = {
   apiKeyId?: string;
   apiKeyTokenHash?: string;
+  preventPermanentDeletion?: boolean;
   userId: string;
   userWorkspaceId: string;
   workspaceMemberId: string;

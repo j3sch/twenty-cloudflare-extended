@@ -81,7 +81,18 @@ export const completeFileUpload = async (
   );
   if (file.status !== 'UPLOADED') {
     try {
-      const completed = await validateFileContent(context.env.FILES, file);
+      const completed = await validateFileContent(
+        context.env.FILES,
+        file,
+        context.env.AUTH_MODE === 'cloudflare-access'
+          ? (size) =>
+              fileRpc<void>(scope.stub, 'reserveSvg', {
+                id: file.id,
+                leaseId: file.leaseId,
+                size,
+              })
+          : undefined,
+      );
       file = await fileRpc<WorkspaceFile>(scope.stub, 'finishCompletion', {
         id: file.id,
         leaseId: file.leaseId,

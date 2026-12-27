@@ -1,3 +1,5 @@
+import { useMarkSessionActive } from '@/auth/hooks/useMarkSessionActive';
+import { REACT_APP_SERVER_BASE_URL } from '~/config';
 import { aiModelTiersState } from '@/client-config/states/aiModelTiersState';
 import { aiEvaluationModelsState } from '@/client-config/states/aiEvaluationModelsState';
 import { aiModelsState } from '@/client-config/states/aiModelsState';
@@ -42,6 +44,7 @@ type UseClientConfigResult = {
 };
 
 export const useClientConfig = (): UseClientConfigResult => {
+  const markSessionActive = useMarkSessionActive();
   const setDomainConfiguration = useSetAtomState(domainConfigurationState);
   const setAuthProviders = useSetAtomState(authProvidersState);
   const setAiModels = useSetAtomState(aiModelsState);
@@ -245,8 +248,26 @@ export const useClientConfig = (): UseClientConfigResult => {
   );
 
   const initializeClientConfig = useCallback(
-    () => loadClientConfig(getInitialClientConfig),
-    [loadClientConfig],
+    () =>
+      loadClientConfig(async () => {
+        const config = await getInitialClientConfig();
+        if (config.isCloudflareAccessEnabled) {
+          const response = await fetch(
+            `${REACT_APP_SERVER_BASE_URL}/auth/access`,
+            {
+              method: 'POST',
+              headers: { 'x-crm-session-cookie': '1' },
+              redirect: 'error',
+            },
+          );
+          if (response.status !== 204) {
+            throw new Error(t`Unable to start your Cloudflare Access session`);
+          }
+          markSessionActive();
+        }
+        return config;
+      }),
+    [loadClientConfig, markSessionActive],
   );
 
   return {

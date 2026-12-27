@@ -1,4 +1,5 @@
 interface Env {
+  ACCESS_MCP_CLIENT_ID?: string;
   OPERATIONS_TOKEN?: string;
   MAINTENANCE_MODE?: string;
   GOOGLE_CLIENT_ID?: string;

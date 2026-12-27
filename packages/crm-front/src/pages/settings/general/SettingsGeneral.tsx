@@ -1,3 +1,4 @@
+import { useIsCloudflareAccessEnabled } from '@/client-config/hooks/useIsCloudflareAccessEnabled';
 import { useLingui } from '@lingui/react/macro';
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
@@ -21,15 +22,16 @@ const GENERAL_TAB_GENERAL = 'general';
 const GENERAL_TAB_SECURITY = 'security';
 
 export const SettingsGeneral = () => {
+  const isCloudflareAccessEnabled = useIsCloudflareAccessEnabled();
   const { t } = useLingui();
 
   const isMultiWorkspaceEnabled = useAtomStateValue(
     isMultiWorkspaceEnabledState,
   );
 
-  const hasSecurityPermission = useHasPermissionFlag(
-    PermissionFlagType.SECURITY,
-  );
+  const hasSecurityPermission =
+    useHasPermissionFlag(PermissionFlagType.SECURITY) &&
+    !isCloudflareAccessEnabled;
 
   const tabs = [
     {
@@ -74,9 +76,11 @@ export const SettingsGeneral = () => {
             <SettingsWorkspaceDomainCard />
           </Section.Root>
         )}
-        <Section.Root>
-          <DeleteWorkspace />
-        </Section.Root>
+        {!isCloudflareAccessEnabled && (
+          <Section.Root>
+            <DeleteWorkspace />
+          </Section.Root>
+        )}
       </>
     );
   };

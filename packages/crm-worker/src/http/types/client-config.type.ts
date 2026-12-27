@@ -2,6 +2,7 @@
 // (crm-front ClientConfig type). Nested shapes only cover what this
 // backend ever returns.
 export type ClientConfig = {
+  isCloudflareAccessEnabled: boolean;
   aiModels: never[];
   aiEvaluationModels: never[];
   aiModelTiers: never[];

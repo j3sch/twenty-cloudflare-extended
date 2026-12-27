@@ -1,3 +1,4 @@
+import { useIsCloudflareAccessEnabled } from '@/client-config/hooks/useIsCloudflareAccessEnabled';
 import { useAuth } from '@/auth/hooks/useAuth';
 import { availableWorkspacesState } from '@/auth/states/availableWorkspacesState';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
@@ -34,6 +35,7 @@ import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 import { getAbsoluteImageUrl } from '~/utils/image/getAbsoluteImageUrl';
 
 export const MultiWorkspaceDropdownDefaultComponents = () => {
+  const isCloudflareAccessEnabled = useIsCloudflareAccessEnabled();
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
   const isMultiWorkspaceEnabled = useAtomStateValue(
     isMultiWorkspaceEnabledState,
@@ -73,37 +75,42 @@ export const MultiWorkspaceDropdownDefaultComponents = () => {
           )}
         />
         <Dropdown.Title>{currentWorkspace?.displayName}</Dropdown.Title>
-        <DropdownRoot
-          dropdownId="multi-workspace-dropdown-context-menu"
-          type="menu"
-        >
-          <Dropdown.Trigger
-            render={
-              <LightIconButton
-                size="sm"
-                emphasis="subtle"
-                aria-label={t`More options`}
-              >
-                <IconDotsVertical />
-              </LightIconButton>
-            }
-          />
-          <DropdownContent align="end">
-            <Dropdown.Section>
-              {isMultiWorkspaceEnabled && (
-                <Dropdown.ActionItem
-                  startIcon={<IconPlus />}
-                  onClick={createWorkspace}
+        {!isCloudflareAccessEnabled && (
+          <DropdownRoot
+            dropdownId="multi-workspace-dropdown-context-menu"
+            type="menu"
+          >
+            <Dropdown.Trigger
+              render={
+                <LightIconButton
+                  size="sm"
+                  emphasis="subtle"
+                  aria-label={t`More options`}
                 >
-                  {t`Create Workspace`}
+                  <IconDotsVertical />
+                </LightIconButton>
+              }
+            />
+            <DropdownContent align="end">
+              <Dropdown.Section>
+                {isMultiWorkspaceEnabled && (
+                  <Dropdown.ActionItem
+                    startIcon={<IconPlus />}
+                    onClick={createWorkspace}
+                  >
+                    {t`Create Workspace`}
+                  </Dropdown.ActionItem>
+                )}
+                <Dropdown.ActionItem
+                  startIcon={<IconLogout />}
+                  onClick={signOut}
+                >
+                  {t`Log out`}
                 </Dropdown.ActionItem>
-              )}
-              <Dropdown.ActionItem startIcon={<IconLogout />} onClick={signOut}>
-                {t`Log out`}
-              </Dropdown.ActionItem>
-            </Dropdown.Section>
-          </DropdownContent>
-        </DropdownRoot>
+              </Dropdown.Section>
+            </DropdownContent>
+          </DropdownRoot>
+        )}
       </Dropdown.Header>
       {availableWorkspacesCount > 1 && (
         <>
@@ -168,16 +175,22 @@ export const MultiWorkspaceDropdownDefaultComponents = () => {
             {t`Open in`}
           </Dropdown.ActionItem>
         )}
-        <Dropdown.ActionItem
-          render={
-            <Link
-              to={`${getSettingsPath(SettingsPath.WorkspaceMembersPage)}#invite`}
-            />
-          }
-          startIcon={<IconUserPlus />}
-        >
-          {t`Invite user`}
-        </Dropdown.ActionItem>
+        {isCloudflareAccessEnabled ? (
+          <Dropdown.ActionItem startIcon={<IconLogout />} onClick={signOut}>
+            {t`Log out`}
+          </Dropdown.ActionItem>
+        ) : (
+          <Dropdown.ActionItem
+            render={
+              <Link
+                to={`${getSettingsPath(SettingsPath.WorkspaceMembersPage)}#invite`}
+              />
+            }
+            startIcon={<IconUserPlus />}
+          >
+            {t`Invite user`}
+          </Dropdown.ActionItem>
+        )}
       </Dropdown.Section>
     </>
   );

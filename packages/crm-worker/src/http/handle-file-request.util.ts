@@ -13,13 +13,15 @@ const fileErrorResponse = (error: unknown) => {
     const code = error.extensions.code;
     const status = ['UNAUTHENTICATED', 'FORBIDDEN'].includes(String(code))
       ? 403
-      : code === 'NOT_FOUND'
-        ? 404
-        : error.extensions.subCode === 'FILE_TOO_LARGE'
-          ? 413
-          : code === 'CONFLICT'
-            ? 409
-            : 400;
+      : code === 'RATE_LIMITED'
+        ? 429
+        : code === 'NOT_FOUND'
+          ? 404
+          : error.extensions.subCode === 'FILE_TOO_LARGE'
+            ? 413
+            : code === 'CONFLICT'
+              ? 409
+              : 400;
     if (status === 403)
       return Response.json(
         { message: 'Forbidden resource', error: 'Forbidden', statusCode: 403 },

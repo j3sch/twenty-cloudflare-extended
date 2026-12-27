@@ -16,6 +16,11 @@ export const updateWorkspace = async (
   if (!isPlainObject(data)) throw apiError('Invalid workspace settings');
   const values: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(data)) {
+    if (
+      context.env.AUTH_MODE === 'cloudflare-access' &&
+      ['inviteHash', 'isPublicInviteLinkEnabled'].includes(key)
+    )
+      throw apiError('Invitations are disabled', 'FORBIDDEN');
     const flag = ['inviteHash', 'isPublicInviteLinkEnabled'].includes(key)
       ? 'WORKSPACE_MEMBERS'
       : key === 'defaultRoleId'

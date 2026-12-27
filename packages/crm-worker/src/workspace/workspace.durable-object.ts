@@ -475,6 +475,10 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
       ]);
       if (!permissions.roleIds.length)
         throw apiError('API key role is unavailable', 'FORBIDDEN');
+      // System objects otherwise inherit destroy rights even for a restricted role.
+      if (identity.preventPermanentDeletion)
+        for (const permission of permissions.objectRecordsPermissions)
+          permission.canDestroyAllRecords = false;
       return {
         permissions,
         actor: {
@@ -694,7 +698,7 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
 
   private reportCapacity() {
     const databaseSize = this.ctx.storage.sql.databaseSize;
-    const capacityRatio = databaseSize / 10_000_000_000;
+    const capacityRatio = databaseSize / 1_000_000_000;
     logEvent(
       {
         event:
@@ -999,6 +1003,7 @@ export class WorkspaceDurableObject extends DurableObject<Env> {
                 input,
                 identity,
                 onboarding,
+                this.env.AUTH_MODE === 'cloudflare-access',
               ),
             );
       return JSON.stringify({ value });

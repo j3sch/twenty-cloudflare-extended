@@ -10,6 +10,7 @@ export const buildClientConfig = (
   aiEvaluationModels: [],
   aiModelTiers: [],
   authProviders: oauthProviders(env),
+  isCloudflareAccessEnabled: env?.AUTH_MODE === 'cloudflare-access',
   signInPrefilled: false,
   isMultiWorkspaceEnabled: false,
   isEmailVerificationRequired: env?.EMAIL_VERIFICATION_REQUIRED === 'true',

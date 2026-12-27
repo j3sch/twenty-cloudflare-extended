@@ -10,6 +10,7 @@ import {
 } from '~/generated-metadata/graphql';
 
 export type ClientConfig = {
+  isCloudflareAccessEnabled?: boolean;
   appVersion?: string;
   aiModels: Array<ClientAiModelConfig>;
   aiEvaluationModels: Array<ClientAiEvaluationModelConfig>;

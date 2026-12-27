@@ -37,6 +37,14 @@ export const WORKSPACE_MIGRATIONS: WorkspaceMigration[] = [
   { name: '0007-initialize-event-streams', up: initializeEventStreams },
   { name: '0008-initialize-integrations', up: initializeIntegrations },
   {
+    name: '0009-personal-file-budget',
+    up: (sql) => {
+      sql.exec(
+        'CREATE TABLE sys_fileBudget (day INTEGER PRIMARY KEY, uploads INTEGER NOT NULL, transfers INTEGER NOT NULL, operations INTEGER NOT NULL)',
+      );
+    },
+  },
+  {
     name: '0010-navigation-visibility',
     up: (sql) => {
       // New workspaces already include this column in the generated metadata tables.

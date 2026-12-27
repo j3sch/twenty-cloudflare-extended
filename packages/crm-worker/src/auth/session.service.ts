@@ -141,10 +141,22 @@ export const authenticateRequest = async (
     throw unauthenticated();
   }
 
+  const ownerEmail =
+    env.AUTH_MODE === 'cloudflare-access'
+      ? env.ACCESS_OWNER_EMAIL?.trim().toLowerCase()
+      : undefined;
+  if (env.AUTH_MODE === 'cloudflare-access' && !ownerEmail)
+    throw unauthenticated();
   const auth = await env.CORE_DB.prepare(
-    `SELECT "session"."id" AS "sessionId", "session"."userId", "session"."userWorkspaceId", "membership"."workspaceId", "membership"."workspaceMemberId" FROM "userSession" AS "session" JOIN "user" ON "user"."id" = "session"."userId" LEFT JOIN "userWorkspace" AS "membership" ON "membership"."id" = "session"."userWorkspaceId" AND "membership"."userId" = "session"."userId" WHERE ${sessionPredicate} AND "session"."revokedAt" IS NULL AND "session"."expiresAt" > ? AND "user"."disabled" = 0`,
+    `SELECT "session"."id" AS "sessionId", "session"."userId", "session"."userWorkspaceId", "membership"."workspaceId", "membership"."workspaceMemberId" FROM "userSession" AS "session" JOIN "user" ON "user"."id" = "session"."userId" LEFT JOIN "userWorkspace" AS "membership" ON "membership"."id" = "session"."userWorkspaceId" AND "membership"."userId" = "session"."userId" WHERE ${sessionPredicate} AND "session"."revokedAt" IS NULL AND "session"."expiresAt" > ? AND "user"."disabled" = 0
+      AND (? IS NULL OR ("user"."email" = ? AND "session"."authProvider" = 'cloudflare-access'))`,
   )
-    .bind(sessionBinding, new Date().toISOString())
+    .bind(
+      sessionBinding,
+      new Date().toISOString(),
+      ownerEmail ?? null,
+      ownerEmail ?? null,
+    )
     .first<AuthContext>();
 
   if (

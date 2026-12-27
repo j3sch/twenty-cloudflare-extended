@@ -96,7 +96,7 @@ export const currentUser = async (context: MetadataContext) => {
       workspaceDiscoverability: 'MEMBERS_AND_INVITEES',
       isGoogleAuthEnabled: oauthProviders(context.env).google,
       isMicrosoftAuthEnabled: oauthProviders(context.env).microsoft,
-      isPasswordAuthEnabled: true,
+      isPasswordAuthEnabled: oauthProviders(context.env).password,
       isGoogleAuthBypassEnabled: false,
       isMicrosoftAuthBypassEnabled: false,
       isPasswordAuthBypassEnabled: false,

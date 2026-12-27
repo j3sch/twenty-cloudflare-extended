@@ -44,6 +44,8 @@ export const processOutbox = async (
     );
     if (!claimed) continue;
     try {
+      if (claimed.kind === 'file-cleanup' && claimed.attempts > 5)
+        throw new Error('File cleanup retry limit reached');
       await handlers[claimed.kind]({
         ...claimed,
         payload: JSON.parse(claimed.payload) as unknown,
@@ -55,6 +57,17 @@ export const processOutbox = async (
         claimed.attempts,
       );
     } catch (error) {
+      if (claimed.kind === 'file-cleanup' && claimed.attempts >= 5) {
+        storage.sql.exec(
+          `UPDATE sys_outbox SET status = 'failed', leaseUntil = NULL, lastError = ? WHERE id = ? AND attempts = ?`,
+          error instanceof Error
+            ? error.message.slice(0, 1000)
+            : 'File cleanup failed',
+          id,
+          claimed.attempts,
+        );
+        continue;
+      }
       const delay = Math.min(
         3_600_000,
         1000 * 2 ** Math.min(claimed.attempts, 12),
@@ -84,7 +97,7 @@ export const scheduleWorkspaceAlarm = async (
   const job = supportedKinds.length
     ? storage.sql
         .exec<{ next: number | null }>(
-          'SELECT MIN(CASE WHEN "status" = \'processing\' THEN "leaseUntil" ELSE "availableAt" END) AS "next" FROM "sys_outbox" WHERE "status" != \'done\' AND "kind" IN (SELECT value FROM json_each(?))',
+          'SELECT MIN(CASE WHEN "status" = \'processing\' THEN "leaseUntil" ELSE "availableAt" END) AS "next" FROM "sys_outbox" WHERE "status" IN (\'pending\', \'processing\') AND "kind" IN (SELECT value FROM json_each(?))',
           JSON.stringify(supportedKinds),
         )
         .one().next

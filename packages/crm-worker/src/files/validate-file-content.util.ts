@@ -128,6 +128,7 @@ const sanitizeSvg = (source: string) => {
 export const validateFileContent = async (
   bucket: R2Bucket,
   file: WorkspaceFile,
+  reserveExpansion?: (size: number) => Promise<void>,
 ) => {
   const metadata = await bucket.head(file.storageKey);
   const alreadySanitized =
@@ -180,6 +181,8 @@ export const validateFileContent = async (
   if (!source || !('body' in source))
     throw apiError('File changed during completion', 'CONFLICT');
   const sanitized = sanitizeSvg(await source.text());
+  if (sanitized.byteLength > file.size)
+    await reserveExpansion?.(sanitized.byteLength);
   if (
     !(await bucket.put(file.storageKey, sanitized, {
       onlyIf: { etagMatches: metadata.etag },

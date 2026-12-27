@@ -44,6 +44,8 @@ export const handleMcpRequest = async (
   if (originError) return originError;
   try {
     const { workspaceId, identity } = await options.authenticate(request, env);
+    if (env.AUTH_MODE === 'cloudflare-access' && identity.apiKeyId)
+      identity.preventPermanentDeletion = true;
     const workspace = getWorkspaceStub(env, workspaceId);
     const invoke = async (message: McpRequest) => {
       const result = JSON.parse(

@@ -4,14 +4,19 @@ import { apiError, unauthenticated } from '@/shared/errors/api-error.util';
 import { CoreStore } from '@/core-db/core-store';
 import { type RecordQueryIdentity } from '@/workspace/record-api/types/record-query.type';
 
+export const getApiKeyBearer = (request: Request) => {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(
+    request.headers.get('authorization') ?? '',
+  )?.[1];
+  return bearer?.startsWith('api_') ? bearer : undefined;
+};
+
 export const authenticateRecordRequest = async (
   request: Request,
   env: Env,
 ): Promise<{ workspaceId: string; identity: RecordQueryIdentity }> => {
-  const bearer = /^Bearer\s+(\S+)$/i.exec(
-    request.headers.get('authorization') ?? '',
-  )?.[1];
-  if (bearer?.startsWith('api_')) {
+  const bearer = getApiKeyBearer(request);
+  if (bearer) {
     const match =
       /^api_([0-9a-f-]{36})_([0-9a-f-]{36})_([A-Za-z0-9_-]{43})$/.exec(bearer);
     if (!match) throw unauthenticated('Invalid API key');

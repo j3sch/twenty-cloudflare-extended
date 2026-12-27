@@ -1,3 +1,8 @@
+import { ApiPath } from 'crm-shared/types';
+import {
+  startAccessSession,
+  verifyCloudflareAccess,
+} from '@/auth/cloudflare-access.service';
 import { getWorkspaceStub } from '@/workspace/get-workspace-stub.util';
 import { logEvent } from '@/observability/log-event.util';
 import { handleOperationsRequest } from '@/operations/handle-operations-request.util';
@@ -26,6 +31,7 @@ import { isPlainObject } from 'crm-shared/utils';
 export { WorkspaceDurableObject } from '@/workspace/workspace.durable-object';
 
 const app = new Hono<{ Bindings: Env }>();
+const API_PATHS = new Set<string>(Object.values(ApiPath));
 
 app.get('/healthz', (context) => context.json({ status: 'ok' }));
 
@@ -93,8 +99,6 @@ app.on(['GET', 'HEAD'], '/file/:folder/:id', (context) =>
   ),
 );
 
-// Only API prefixes reach the Worker (assets.run_worker_first), so anything
-// unmatched here is an API route that does not exist yet.
 app.notFound((context) =>
   context.json({ statusCode: 404, error: 'NOT_FOUND' }, 404),
 );
@@ -102,6 +106,10 @@ app.notFound((context) =>
 export default {
   fetch: async (request: Request, env: Env, context: ExecutionContext) => {
     const path = new URL(request.url).pathname;
+    if (env.AUTH_MODE !== 'standard') {
+      const error = await verifyCloudflareAccess(request, env);
+      if (error) return error;
+    }
     if (
       env.MAINTENANCE_MODE === 'true' &&
       !['/healthz', '/cloudflare/operations'].includes(path)
@@ -110,6 +118,15 @@ export default {
         { error: 'MAINTENANCE' },
         { status: 503, headers: { 'retry-after': '60' } },
       );
+    if (env.AUTH_MODE === 'cloudflare-access') {
+      const prefix = path.split('/')[1];
+      if (prefix === ApiPath.Auth) {
+        if (path === '/auth/access' && request.method === 'POST')
+          return startAccessSession(request, env);
+        return new Response(null, { status: 404 });
+      }
+      if (!API_PATHS.has(prefix)) return env.ASSETS.fetch(request);
+    }
     const startedAt = performance.now();
     const requestId = crypto.randomUUID();
     const headers = new Headers(request.headers);

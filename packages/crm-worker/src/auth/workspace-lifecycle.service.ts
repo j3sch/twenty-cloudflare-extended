@@ -78,10 +78,22 @@ export const createWorkspace = async (
       'FORBIDDEN',
       'EMAIL_NOT_VERIFIED',
     );
+  const workspace = await ensureOwnerWorkspace(
+    context,
+    auth.userId,
+    displayName,
+  );
+  return signUpResult(context, auth.userId, workspace);
+};
+
+export const ensureOwnerWorkspace = async (
+  context: MetadataContext,
+  userId: string,
+  displayName?: string | null,
+) => {
   const origin = new URL(context.request.url).origin;
   const existing = await context.store.workspaceByOrigin(origin);
-  if (existing?.creatorUserId === auth.userId)
-    return signUpResult(context, auth.userId, existing);
+  if (existing?.creatorUserId === userId) return existing;
   if (
     await context.env.CORE_DB.prepare(
       'SELECT "id" FROM "workspace" LIMIT 1',
@@ -107,24 +119,24 @@ export const createWorkspace = async (
         origin,
         'single',
         randomToken(),
-        auth.userId,
+        userId,
         now,
         now,
       ),
       context.env.CORE_DB.prepare(
-        'INSERT INTO "userWorkspace" ("id", "userId", "workspaceId", "workspaceMemberId", "inviteTeamPending", "createdAt") VALUES (?, ?, ?, ?, 1, ?)',
+        'INSERT INTO "userWorkspace" ("id", "userId", "workspaceId", "workspaceMemberId", "inviteTeamPending", "createdAt") VALUES (?, ?, ?, ?, ?, ?)',
       ).bind(
         crypto.randomUUID(),
-        auth.userId,
+        userId,
         workspaceId,
         crypto.randomUUID(),
+        Number(context.env.AUTH_MODE !== 'cloudflare-access'),
         now,
       ),
     ]);
   } catch (error) {
     const workspace = await context.store.workspaceByOrigin(origin);
-    if (workspace?.creatorUserId === auth.userId)
-      return signUpResult(context, auth.userId, workspace);
+    if (workspace?.creatorUserId === userId) return workspace;
     if (
       await context.env.CORE_DB.prepare(
         'SELECT "id" FROM "workspace" LIMIT 1',
@@ -138,11 +150,7 @@ export const createWorkspace = async (
     throw error;
   }
 
-  return signUpResult(
-    context,
-    auth.userId,
-    (await context.store.workspaceById(workspaceId))!,
-  );
+  return (await context.store.workspaceById(workspaceId))!;
 };
 
 export const activateWorkspace = async (context: MetadataContext) => {
