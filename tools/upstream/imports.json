@@ -1,0 +1,62 @@
+{
+  "packages/twenty-front/src/modules/side-panel/pages/record-page/components/SidePanelUpdateMultipleRecords.tsx": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "dd9d3207749ea44ce139da946f5b71b9f3099700ecc70f315ef75dac43996b3c"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsContainer.tsx": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "58c120ed8e47535523529843c3290388eca2120e08720cfecc1e39090329f369"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsFooter.tsx": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "424f9c016240aad09fe996abd46879f14a25a81989e4ef72dd2600fd2fc39b94"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsForm.tsx": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "34f687421c42aadf7271514f965e6dd89d17903eb57e681bd46bcba2136e53e1"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/computeUpdateMultipleRecordsInput.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "a5e30e81d9bdc572ade952de58fe7fb30814146bd3990bb37ebc64a7b29611aa"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/computeUpdateMultipleRecordsInput.test.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "92b1c50af7f9eff41463d9ad8353e1859629d2249c2a1f76692fc5e6742f992c"
+  },
+  "packages/twenty-front/src/modules/object-record/record-form/utils/buildMorphRelationDraftUpdateInput.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "e3608cd380ea3ea443a41b5b10ab49fd0180b2af8afc839b7764be58601bf815"
+  },
+  "packages/twenty-front/src/modules/object-record/record-form/utils/isMorphRelationDraftValue.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "17b275ed358e398f0cfd5883efde919018950bf65e417ffb7d8d950109cd1160"
+  },
+  "packages/twenty-front/src/modules/command-menu-item/utils/computeProgressText.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "2b31744cd4348bf21eeb9a0d5d36eda0cebec82341287edc1e390dc16c4c3932"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/getFieldsEditableInMultiEditForm.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "c53bcc380c1178f369f88fbe2701cdc14829ee5e9f706ee6b9c21dd3d4047381"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/getFieldsEditableInMultiEditForm.test.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "026e46b30b33ca53709e7c7c14b137cb9e3d8b3092e183c820953755b7ef79d1"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/pickEditedCompositeSubFields.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "f42f6be48e044aae1da50cd95e82d8b2ee477f40853698d51978c1b924d7d25b"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/pickEditedCompositeSubFields.test.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "4bcae5c58effd79cac12c3aed5dbc65fd640b9073c7a799501df26f4738ce3f3"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/shouldDisplayFormMultiEditField.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "7980e14b18a5062db46e951d98970072900cba8a434e12839a4f52f16dc7e25c"
+  },
+  "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/shouldDisplayFormMultiEditField.test.ts": {
+    "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+    "sha256": "5498c574bcea6b1f373b5a340ac1d037543392ca03ee233433f8dee4f3ce84ae"
+  }
+}

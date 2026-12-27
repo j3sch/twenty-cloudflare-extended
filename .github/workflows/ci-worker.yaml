@@ -2,6 +2,7 @@ name: Cloudflare CRM
 on:
   pull_request:
     paths:
+      - 'tools/upstream/**'
       - 'packages/crm-worker/**'
       - 'packages/crm-front/**'
       - 'packages/crm-shared/**'
@@ -16,11 +17,6 @@ on:
   push:
     branches: [cloudflare-migration]
   workflow_dispatch:
-    inputs:
-      deploy:
-        type: boolean
-        default: false
-        description: Deploy the validated commit to workers.dev
 permissions:
   contents: read
 concurrency:
@@ -36,7 +32,13 @@ jobs:
       NODE_OPTIONS: '--max-old-space-size=8192'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/yarn-install
+      - name: Check deployment configuration locally
+        run: node --test packages/crm-worker/scripts/*.test.mjs
+      - name: Verify upstream imports and menus
+        run: node tools/upstream/verify.mjs --quick
       - name: Build runtime dependencies and frontend
         run: |
           npx nx build crm-oxlint-rules
@@ -54,6 +56,8 @@ jobs:
           for package in crm-shared crm-ui crm-emails crm-oxlint-rules; do
             (cd "packages/$package" && npx tsgo -p tsconfig.json --noEmit)
           done
+      - name: Test editing and navigation
+        run: npx jest --config=packages/crm-front/jest.config.mjs --runInBand 'record-update-multiple|useSaveDraftRoleToDB|buildUpdateInputsFromDraft|RecordShowPage.surface'
       - name: Worker regression tests
         working-directory: packages/crm-worker
         run: npx vitest run --maxWorkers=2 --testTimeout=30000 --hookTimeout=60000
@@ -81,23 +85,3 @@ jobs:
           name: playwright-results
           path: packages/crm-e2e-testing/run_results
           retention-days: 7
-  deploy:
-    needs: validate
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/cloudflare-migration'
-    runs-on: ubuntu-latest
-    environment: production
-    timeout-minutes: 20
-    env:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      APP_SECRET: ${{ secrets.APP_SECRET }}
-      OPERATIONS_TOKEN: ${{ secrets.OPERATIONS_TOKEN }}
-      NX_DAEMON: 'false'
-      NX_ISOLATE_PLUGINS: 'false'
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      - uses: ./.github/actions/yarn-install
-      - run: npx nx build crm-worker
-      - name: Deploy validated CRM
-        working-directory: packages/crm-worker
-        run: node scripts/deploy.mjs production

@@ -1,0 +1,39 @@
+name: Twenty and Cloudflare upstream reports
+on:
+  schedule:
+    - cron: '17 6 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/yarn-install
+      - name: Compare with the Cloudflare port
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node tools/upstream/check-updates.mjs --port
+          cat .cache/twenty/port-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare with Twenty
+        if: "!cancelled()"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node tools/upstream/check-updates.mjs
+          cat .cache/twenty/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: "!cancelled()"
+        with:
+          name: twenty-report
+          include-hidden-files: true
+          path: |
+            .cache/twenty/report.md
+            .cache/twenty/report.json
+            .cache/twenty/port-report.md
+            .cache/twenty/port-report.json

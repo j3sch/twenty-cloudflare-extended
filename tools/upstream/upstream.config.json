@@ -1,0 +1,29 @@
+{
+  "baseline": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+  "port": {
+    "baseline": "891d7b88203b50dea8cbf54dfc21b60074f7d1ca",
+    "branch": "cloudflare-migration"
+  },
+  "features": {
+    "bulk-edit": {
+      "ref": "23a7d924d1b1eda5a2b916d51ca7721dc540c78c",
+      "files": [
+        "packages/twenty-front/src/modules/side-panel/pages/record-page/components/SidePanelUpdateMultipleRecords.tsx",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsContainer.tsx",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsFooter.tsx",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/components/UpdateMultipleRecordsForm.tsx",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/computeUpdateMultipleRecordsInput.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/computeUpdateMultipleRecordsInput.test.ts",
+        "packages/twenty-front/src/modules/object-record/record-form/utils/buildMorphRelationDraftUpdateInput.ts",
+        "packages/twenty-front/src/modules/object-record/record-form/utils/isMorphRelationDraftValue.ts",
+        "packages/twenty-front/src/modules/command-menu-item/utils/computeProgressText.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/getFieldsEditableInMultiEditForm.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/getFieldsEditableInMultiEditForm.test.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/pickEditedCompositeSubFields.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/pickEditedCompositeSubFields.test.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/shouldDisplayFormMultiEditField.ts",
+        "packages/twenty-front/src/modules/object-record/record-update-multiple/utils/__tests__/shouldDisplayFormMultiEditField.test.ts"
+      ]
+    }
+  }
+}
