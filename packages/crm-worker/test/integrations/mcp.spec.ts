@@ -60,12 +60,12 @@ beforeEach(async () => {
   token = await rotateToken();
 });
 
-const rotateToken = async () =>
+const rotateToken = async (id = keyId) =>
   (
     await metadataRequest<{ generateApiKeyToken: { token: string } }>(
       connection,
       'mutation($id: UUID!, $expires: String!) {generateApiKeyToken(apiKeyId: $id, expiresAt: $expires) {token}}',
-      { id: keyId, expires: EXPIRES_AT },
+      { id, expires: EXPIRES_AT },
     )
   ).generateApiKeyToken.token;
 
@@ -467,6 +467,16 @@ it('applies hidden fields to schemas, metadata, filters, ordering, results and w
       },
     },
   );
+  await grant(['VIEWS']);
+  expect(
+    (
+      await call('create_saved_view', {
+        objectMetadataId: person.id,
+        name: 'Hidden field',
+        columns: [{ fieldMetadataId: field.id }],
+      })
+    ).isError,
+  ).toBe(true);
   const tools = (await request('tools/list')).body.result!.tools!;
   for (const tool of tools) {
     if (
@@ -873,6 +883,28 @@ it('returns JSON-RPC errors for malformed messages, unsupported methods and inva
   }
 });
 
+const grant = async (permissionFlagKeys: string[]) =>
+  metadataRequest(
+    connection,
+    'mutation($input:UpsertPermissionFlagsInput!){upsertPermissionFlags(upsertPermissionFlagsInput:$input){flag}}',
+    { input: { roleId, permissionFlagKeys } },
+  );
+
+const applyChange = async (name: string, input: Record<string, unknown>) => {
+  const preview = await successfulCall(name, input);
+  expect(preview).toMatchObject({
+    applied: false,
+    confirmationToken: expect.any(String),
+    proposed: input,
+  });
+  const result = await successfulCall(name, {
+    ...input,
+    confirmationToken: preview.confirmationToken,
+  });
+  expect(result.applied).toBe(true);
+  return result;
+};
+
 it('scopes layout and data model tools to grants, moves cards and avoids duplicate relations', async () => {
   const tools = async () =>
     Object.values(
@@ -882,24 +914,18 @@ it('scopes layout and data model tools to grants, moves cards and avoids duplica
       .flat()
       .map((tool) => tool.name);
   expect(await tools()).not.toContain('create_page_layout_widget');
-  const grant = async (permissionFlagKeys: string[]) =>
-    metadataRequest(
-      connection,
-      'mutation($input:UpsertPermissionFlagsInput!){upsertPermissionFlags(upsertPermissionFlagsInput:$input){flag}}',
-      { input: { roleId, permissionFlagKeys } },
-    );
   await grant(['DATA_MODEL']);
   expect(await tools()).not.toContain('create_page_layout_widget');
   const company = standardMetadata.tables.objectMetadata.find(
     (row) => row.nameSingular === 'company',
   )!;
-  const object = await successfulCall('create_custom_object', {
+  const object = await applyChange('create_custom_object', {
     labelSingular: 'Meeting',
     labelPlural: 'Meetings',
     nameSingular: 'meeting',
     namePlural: 'meetings',
   });
-  const relation = await successfulCall('create_custom_field', {
+  const relation = await applyChange('create_custom_field', {
     objectMetadataId: object.id,
     name: 'organizer',
     label: 'Organizer',
@@ -986,4 +1012,408 @@ it('scopes layout and data model tools to grants, moves cards and avoids duplica
       })
     ).isError,
   ).toBe(true);
+});
+
+const companyObject = standardMetadata.tables.objectMetadata.find(
+  (row) => row.nameSingular === 'company',
+)!;
+const objectMetadataId = companyObject.id;
+const companyField = (name: string) =>
+  standardMetadata.tables.fieldMetadata.find(
+    (row) => row.objectMetadataId === objectMetadataId && row.name === name,
+  )!.id;
+const savedViewInput = {
+  objectMetadataId,
+  name: 'Upcoming reviews',
+  type: 'TABLE',
+  columns: [
+    { fieldMetadataId: companyField('name'), size: 260 },
+    { fieldMetadataId: companyField('createdAt') },
+  ],
+  filters: [
+    { fieldMetadataId: companyField('createdAt'), operand: 'IS_IN_FUTURE' },
+  ],
+  sorts: [{ fieldMetadataId: companyField('createdAt'), direction: 'ASC' }],
+};
+const relationOptions = [
+  { label: 'Met', value: 'MET', color: 'blue' },
+  { label: 'In touch', value: 'ACTIVE', color: 'green' },
+];
+const selectInput = {
+  objectMetadataId,
+  name: 'contactStatus',
+  label: 'Contact status',
+  type: 'SELECT',
+  options: relationOptions,
+  defaultValue: 'MET',
+};
+
+it('previews without persisting, binds tokens to arguments and rejects replay and stale metadata', async () => {
+  await grant(['VIEWS']);
+  expect(
+    (
+      await request('tools/call', {
+        name: 'create_custom_field',
+        arguments: selectInput,
+      })
+    ).body.error?.code,
+  ).toBe(-32602);
+  const preview = await successfulCall('create_saved_view', savedViewInput);
+  const views = () => successfulCall('list_saved_views', { objectMetadataId });
+  expect(JSON.stringify(await views())).not.toContain('Upcoming reviews');
+  expect((await successfulCall('list_configuration_changes')).changes).toEqual(
+    [],
+  );
+  const confirmed = {
+    ...savedViewInput,
+    confirmationToken: preview.confirmationToken,
+  };
+  expect(
+    (await call('create_saved_view', { ...confirmed, name: 'Different' }))
+      .isError,
+  ).toBe(true);
+  const another = { ...savedViewInput, name: 'Another' };
+  const stale = await successfulCall('create_saved_view', another);
+  const created = await successfulCall('create_saved_view', confirmed);
+  expect(created.applied).toBe(true);
+  expect((await call('create_saved_view', confirmed)).isError).toBe(true);
+  expect(
+    (
+      await call('create_saved_view', {
+        ...another,
+        confirmationToken: stale.confirmationToken,
+      })
+    ).isError,
+  ).toBe(true);
+  expect(
+    (await successfulCall('list_configuration_changes')).changes,
+  ).toMatchObject([
+    { actorId: keyId, action: 'create_saved_view', targetId: created.id },
+  ]);
+  await grant([]);
+  for (const name of ['list_configuration_changes', 'list_saved_views']) {
+    expect(
+      (await request('tools/call', { name, arguments: {} })).body.error?.code,
+    ).toBe(-32602);
+  }
+});
+
+it('edits shared columns, filters and sorts atomically and rejects foreign fields', async () => {
+  await grant(['VIEWS']);
+  const { id: viewId } = await applyChange('create_saved_view', savedViewInput);
+  const current = async () =>
+    (
+      (await successfulCall('list_saved_views', { objectMetadataId, viewId }))
+        .views as Record<string, unknown>[]
+    )[0];
+  const before = await current();
+  expect(before).toMatchObject({
+    ...savedViewInput,
+    filters: [{ operand: 'IS_IN_FUTURE' }],
+  });
+  const foreign = standardMetadata.tables.fieldMetadata.find(
+    (field) => field.objectMetadataId !== objectMetadataId,
+  )!;
+  for (const settings of [
+    { columns: [{ fieldMetadataId: foreign.id }] },
+    {
+      filters: [
+        { fieldMetadataId: companyField('name'), operand: 'IS_IN_PAST' },
+      ],
+    },
+    {
+      sorts: [{ fieldMetadataId: companyField('name'), direction: 'INVALID' }],
+    },
+  ]) {
+    expect(
+      (
+        await call('update_saved_view', {
+          objectMetadataId,
+          viewId,
+          name: 'Invalid',
+          ...settings,
+        })
+      ).isError,
+    ).toBe(true);
+    expect(await current()).toEqual(before);
+  }
+  await applyChange('update_saved_view', {
+    objectMetadataId,
+    viewId,
+    name: 'Follow up',
+    filters: [],
+    columns: [{ fieldMetadataId: companyField('name'), size: 320 }],
+  });
+  expect(await current()).toMatchObject({
+    name: 'Follow up',
+    columns: [{ size: 320, isVisible: true }, { isVisible: false }],
+    filters: [],
+    sorts: savedViewInput.sorts,
+  });
+});
+
+it('preserves choice IDs, validates defaults, groups Kanban cards and keeps existing records', async () => {
+  await grant(['DATA_MODEL', 'VIEWS']);
+  const field = await applyChange('create_custom_field', selectInput);
+  const fieldMetadataId = (field.fields as { id: string }[])[0].id;
+  const { id: viewId } = await applyChange('create_saved_view', {
+    ...savedViewInput,
+    type: 'KANBAN',
+    groupByFieldMetadataId: fieldMetadataId,
+    filters: [{ fieldMetadataId, operand: 'IS', value: 'MET' }],
+  });
+  expect(
+    await metadataRequest(
+      connection,
+      'query($id:String!){getView(id:$id){viewGroups{fieldValue}}}',
+      { id: viewId },
+    ),
+  ).toMatchObject({
+    getView: {
+      viewGroups: expect.arrayContaining([
+        { fieldValue: 'MET' },
+        { fieldValue: 'ACTIVE' },
+      ]),
+    },
+  });
+  const company = await successfulCall('create_one_company', {
+    name: 'Contact',
+  });
+  expect(company.record).toMatchObject({ contactStatus: 'MET' });
+  const target = { objectMetadataId, fieldMetadataId };
+  const renamed = await applyChange('update_custom_field', {
+    ...target,
+    label: 'Status',
+    options: [
+      { ...relationOptions[0], label: 'Introduced', color: 'red' },
+      relationOptions[1],
+    ],
+  });
+  const reordered = await applyChange('update_custom_field', {
+    ...target,
+    options: [...relationOptions].reverse(),
+  });
+  expect((reordered.options as { id: string }[])[1].id).toBe(
+    (renamed.options as { id: string }[])[0].id,
+  );
+  for (const invalid of [
+    { options: relationOptions.slice(1) },
+    { defaultValue: 'GONE' },
+    {
+      options: [
+        relationOptions[0],
+        { ...relationOptions[1], color: 'invalid' },
+      ],
+    },
+    { type: 'TEXT' },
+    { fieldMetadataId: companyField('name'), label: 'Blocked' },
+  ]) {
+    expect(
+      (await call('update_custom_field', { ...target, ...invalid })).isError,
+    ).toBe(true);
+  }
+  expect(
+    (
+      await successfulCall('find_many_companies', {
+        name: { eq: 'Contact' },
+        select: ['contactStatus'],
+      })
+    ).records,
+  ).toMatchObject([{ contactStatus: 'MET' }]);
+});
+
+it('rejects unsafe required fields, supports multi-select defaults and revises custom objects', async () => {
+  await grant(['DATA_MODEL']);
+  const object = await applyChange('create_custom_object', {
+    labelSingular: 'Course',
+    labelPlural: 'Courses',
+    nameSingular: 'course',
+    namePlural: 'courses',
+  });
+  expect(
+    await applyChange('update_custom_object', {
+      objectMetadataId: object.id,
+      labelPlural: 'Classes',
+    }),
+  ).toMatchObject({ labelPlural: 'Classes' });
+  expect(
+    (
+      await call('update_custom_object', {
+        objectMetadataId,
+        labelPlural: 'Blocked',
+      })
+    ).isError,
+  ).toBe(true);
+  const multi = {
+    ...selectInput,
+    objectMetadataId: object.id,
+    type: 'MULTI_SELECT',
+    defaultValue: '["MET","ACTIVE"]',
+    isNullable: false,
+  };
+  await applyChange('create_custom_field', multi);
+  const optional = await applyChange('create_custom_field', {
+    objectMetadataId,
+    type: 'NUMBER',
+    name: 'scoreValue',
+    label: 'Score',
+  });
+  expect(
+    (
+      await successfulCall('create_one_course', {
+        name: 'First',
+      })
+    ).record,
+  ).toMatchObject({ contactStatus: ['MET', 'ACTIVE'] });
+  const fieldMetadataId = (optional.fields as { id: string }[])[0].id;
+  expect(
+    (
+      await call('update_custom_field', {
+        objectMetadataId,
+        fieldMetadataId,
+        isNullable: false,
+        defaultValue: '0',
+      })
+    ).isError,
+  ).toBe(true);
+  expect(
+    (
+      await call('create_custom_field', {
+        objectMetadataId,
+        type: 'NUMBER',
+        name: 'secondScore',
+        label: 'Second',
+        isNullable: false,
+        defaultValue: '0',
+      })
+    ).isError,
+  ).toBe(true);
+});
+
+it('requires a current grant and an unexpired preview even through meta mode', async () => {
+  await grant(['VIEWS']);
+  const invoke = async (input: Record<string, unknown>) =>
+    call(
+      'execute_tool',
+      { toolName: 'create_saved_view', arguments: input },
+      '/mcp?mode=meta',
+    );
+  const preview = await invoke(savedViewInput);
+  expect(preview.structuredContent?.applied).toBe(false);
+  const data = {
+    ...savedViewInput,
+    confirmationToken: preview.structuredContent?.confirmationToken,
+  };
+  await grant([]);
+  expect((await invoke(data)).isError).toBe(true);
+  await grant(['VIEWS']);
+  await runInDurableObject(
+    env.WORKSPACE.get(env.WORKSPACE.idFromName(workspaceId)),
+    (_instance: WorkspaceDurableObject, state) => {
+      state.storage.sql.exec('UPDATE sys_mcpPreview SET expiresAt=0');
+    },
+  );
+  expect((await invoke(data)).isError).toBe(true);
+});
+
+it('isolates confirmation and audit entries between two keys using the same role', async () => {
+  await grant(['VIEWS']);
+  const other = await metadataRequest<{ createApiKey: { id: string } }>(
+    connection,
+    'mutation($input: CreateApiKeyInput!) {createApiKey(input: $input) {id}}',
+    { input: { name: 'Second MCP client', roleId, expiresAt: EXPIRES_AT } },
+  );
+  const otherToken = await rotateToken(other.createApiKey.id);
+  const asOther = async (name: string, args: Record<string, unknown>) => {
+    const response = await send(
+      {
+        jsonrpc: '2.0',
+        id: 10,
+        method: 'tools/call',
+        params: { name, arguments: args },
+      },
+      { authorization: 'Bearer ' + otherToken },
+    );
+    return ((await response.json()) as ProtocolResult).result!;
+  };
+  const { confirmationToken } = await successfulCall(
+    'create_saved_view',
+    savedViewInput,
+  );
+  const confirmed = { ...savedViewInput, confirmationToken };
+  expect((await asOther('create_saved_view', confirmed)).isError).toBe(true);
+  expect((await successfulCall('create_saved_view', confirmed)).applied).toBe(
+    true,
+  );
+  expect(
+    (await asOther('list_configuration_changes', {})).structuredContent
+      ?.changes,
+  ).toEqual([]);
+});
+
+it('preserves links during a relationship rename and rejects retargeting', async () => {
+  await grant(['DATA_MODEL']);
+  const { id } = await applyChange('create_custom_object', {
+    labelSingular: 'Seminar',
+    labelPlural: 'Seminars',
+    nameSingular: 'seminar',
+    namePlural: 'seminars',
+  });
+  const relation = await applyChange('create_custom_field', {
+    objectMetadataId: id,
+    name: 'sponsor',
+    label: 'Sponsor',
+    type: 'RELATION',
+    targetObjectMetadataId: objectMetadataId,
+    targetFieldLabel: 'Sponsored seminars',
+  });
+  const company = await successfulCall('create_one_company', { name: 'Host' });
+  const sponsorId = (company.record as { id: string }).id;
+  await successfulCall('create_one_seminar', {
+    name: 'Local meetup',
+    sponsorId,
+  });
+  const target = {
+    objectMetadataId: id,
+    fieldMetadataId: (relation.fields as { id: string }[])[0].id,
+  };
+  expect(
+    (
+      await call('update_custom_field', {
+        ...target,
+        targetObjectMetadataId: id,
+      })
+    ).isError,
+  ).toBe(true);
+  await applyChange('update_custom_field', {
+    ...target,
+    name: 'host',
+    label: 'Host',
+  });
+  expect(
+    (await successfulCall('find_many_seminars', { select: ['hostId'] }))
+      .records,
+  ).toMatchObject([{ hostId: sponsorId }]);
+});
+
+it('rejects invalid option identifiers before any metadata survives', async () => {
+  await grant(['DATA_MODEL']);
+  for (const value of ['0_INVALID', '__INVALID'])
+    expect(
+      (
+        await call('create_custom_field', {
+          ...selectInput,
+          defaultValue: value,
+          options: [{ label: 'Bad identifier', value }],
+        })
+      ).isError,
+    ).toBe(true);
+  const metadata = await successfulCall('get_object_metadata', {
+    id: objectMetadataId,
+    includeFields: true,
+  });
+  expect(JSON.stringify(metadata)).not.toContain('contactStatus');
+  expect((await successfulCall('list_configuration_changes')).changes).toEqual(
+    [],
+  );
 });

@@ -59,4 +59,17 @@ export const WORKSPACE_MIGRATIONS: WorkspaceMigration[] = [
         );
     },
   },
+  {
+    name: '0011-mcp-configuration',
+    up: (sql) => {
+      sql.exec(`CREATE TABLE sys_mcpPreview (
+        token TEXT PRIMARY KEY, digest TEXT NOT NULL, expiresAt INTEGER NOT NULL
+      )`);
+      sql.exec(`CREATE TABLE sys_mcpChange (
+        id INTEGER PRIMARY KEY, actorId TEXT NOT NULL, action TEXT NOT NULL,
+        permission TEXT NOT NULL, targetId TEXT NOT NULL, properties TEXT NOT NULL,
+        createdAt TEXT NOT NULL
+      )`);
+    },
+  },
 ];

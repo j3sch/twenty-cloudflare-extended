@@ -2,7 +2,7 @@
 
 完整中文接口、参数、错误码及工具名称目录见 [MCP 接口参考](MCP_API_REFERENCE.md)。
 
-The Worker exposes the core CRM through `/mcp`, using stateless Streamable HTTP. It runs in the existing Worker and workspace Durable Object; no additional service, database migration or secret is required.
+The Worker exposes the core CRM through `/mcp`, using stateless Streamable HTTP. It runs in the existing Worker and workspace Durable Object. Workspace migrations run automatically. No additional service or secret is required.
 
 ## Connect
 
@@ -33,18 +33,69 @@ Use the key on the same origin as the workspace. Every request validates the key
 
 Existing authenticated workspace sessions also work, with the same session-cookie marker and CSRF checks as the frontend. Requests with an Origin header must match the endpoint origin. Use `/mcp/v1` below for interactive user authorization.
 
-## Data model and record layouts
+## Data model, shared views and record layouts
 
 Discover these tools with `get_tool_catalog` in the `METADATA` category. The server checks the current role on each request. Layout changes affect every record using the page.
 
 | Permission | Tools | Scope |
 | --- | --- | --- |
-| `DATA_MODEL` | `create_custom_object`, `create_custom_field` | Create an object with its initial views or a nullable text, number, boolean, date, date-time or many-to-one relation field. Relations also create the inverse field. |
+| `DATA_MODEL` | `create_custom_object`, `update_custom_object` | Create an object with its initial views or edit its display labels, icon and description. |
+| `DATA_MODEL` | `create_custom_field`, `update_custom_field` | Add or edit a custom field, its options, nullability and default. |
+| `VIEWS` | `list_saved_views`, `create_saved_view`, `update_saved_view` | Inspect and configure shared tables, Kanban boards, columns, filters and sorts. |
+| `VIEWS` or `DATA_MODEL` | `list_configuration_changes` | Review your own recent configuration changes. |
 | `LAYOUTS` | `list_record_page_layouts` | Read active tabs and widgets for accessible objects. |
 | `LAYOUTS` | `create_page_layout_tab`, `update_page_layout_tab` | Add a vertical list tab, change a title or icon, or reorder tabs. |
 | `LAYOUTS` | `create_page_layout_widget`, `update_page_layout_widget` | Add a field card once per page, rename a widget or move it within or between vertical lists. |
 
 Use `get_object_metadata` with `includeFields` to resolve IDs. Pass the page's `updatedAt` as `expectedUpdatedAt` to reject outdated edits. Positions use zero-based `index` values. Read the page again after each change. Editing shared views inside widgets through the UI also requires `VIEWS`.
+
+### Preview and confirm model and view changes
+
+**Client migration.** `create_custom_object` and `create_custom_field` now preview by default. Existing clients must follow the same two steps as the other model and view tools. Check `applied` before using any IDs. Record and layout tools keep their existing behavior.
+
+1. Discover the tool with `learn_tools`. Resolve IDs with `get_object_metadata` and `includeFields: true`. For an existing view, call `list_saved_views` with its object ID and view ID.
+2. Call the write tool without `confirmationToken`. The Worker runs the operation with the caller's permissions inside a transaction, then rolls back the proposed changes. It returns `applied: false`, the current settings where applicable, the proposed arguments, a token and its expiry. Generated IDs from the preview are discarded.
+3. Show the proposed changes to the user. After approval, repeat the same arguments with the returned `confirmationToken`. The server validates the caller, tool, input and metadata revision again. The token can be used once within five minutes. If the schema or views changed, request a fresh preview. The token binds two calls together. The client handles human approval.
+4. Check for `applied: true` and refresh the metadata. A failed operation rolls back the change and its audit entry together.
+
+The workspace keeps at most 100 pending confirmations. Migration `0011-mcp-configuration` adds two workspace tables. No D1 changes or new secrets are needed. `list_configuration_changes` shows the caller's own successful model and view changes under current grants. The log retains the latest 500 changes per workspace, including actor ID, action, target ID, argument names and time. It omits argument values. This log does not cover record writes, page layouts or edits made in the UI.
+
+### Shared views
+
+`VIEWS` is separate from `DATA_MODEL` and record access. Grant it only to roles that should configure shared views. The migration leaves role assignments unchanged. The tools operate on active workspace TABLE and KANBAN views. Personal views, widget views and dashboards are outside their scope.
+
+For example, replace the placeholders with readable metadata IDs. Pass this to `execute_tool` for the preview. For confirmation, add the token inside `arguments`.
+
+```json
+{
+  "toolName": "create_saved_view",
+  "arguments": {
+    "objectMetadataId": "<event-object-id>",
+    "name": "Upcoming events",
+    "type": "TABLE",
+    "columns": [
+      { "fieldMetadataId": "<name-field-id>", "size": 280 },
+      { "fieldMetadataId": "<start-date-field-id>" }
+    ],
+    "filters": [
+      { "fieldMetadataId": "<start-date-field-id>", "operand": "IS_IN_FUTURE" }
+    ],
+    "sorts": [
+      { "fieldMetadataId": "<start-date-field-id>", "direction": "ASC" }
+    ]
+  }
+}
+```
+
+For KANBAN, provide a SELECT field as `groupByFieldMetadataId`. Changing the grouping field rebuilds the groups. When updating a view, omit lists to preserve them. Supplying `columns` replaces the visible order and hides omitted columns. Use an empty array to clear filters or sorts. Filters form a flat AND expression. Manage grouped filters and nested relation filters in the editor. Use comma-separated values for choices or related IDs and ISO dates for date comparisons.
+
+### Custom fields and objects
+
+The field tools support TEXT, NUMBER, BOOLEAN, DATE, DATE_TIME, SELECT, MULTI_SELECT and RELATION. For SELECT and MULTI_SELECT, supply `options` such as `[{"label":"Met","value":"MET","color":"blue"}]`. Use stable uppercase identifiers. To add, reorder, relabel or recolor choices, send the full list and preserve every existing value. The Worker preserves the IDs of existing choices. It rejects removal of stored values and field type changes.
+
+Use `defaultValue` as a string, including for numbers and booleans. A MULTI_SELECT default is a JSON array encoded as a string. Use null to clear a nullable default. Required fields need a non-null default. On a populated object, add a nullable field, fill missing values and then set `isNullable` to false. The tool never fills records automatically.
+
+A relation needs `targetObjectMetadataId` and `targetFieldLabel`. Set `relationType` to MANY_TO_ONE (default) or ONE_TO_MANY. Both sides must be readable. The inverse field is created automatically. Existing relations can be renamed, but their direction and target stay fixed. A field API name change can affect external clients. Prefer changing only the label for display changes. Object API names stay stable. There are no MCP tools to delete fields, objects or views.
 
 ## User-authorized connections
 
@@ -118,6 +169,6 @@ Tools are generated from the active workspace metadata and current permissions o
 
 `select: ["*"]` or omitting `select` returns readable fields, including at most one level of relations. Batch mutations affect at most 200 records, including nested writes and merge relation rewrites. Permission failures or invalid records roll back the entire mutation. System-owned workspace members and timeline activities have read tools only. Merge is offered only for non-system objects with the required permissions.
 
-This migrates the upstream MCP protocol, core record tool naming, top-level find filters, and direct/meta discovery modes. Grouping/aggregation inputs are generated from the Worker's GraphQL contract rather than copying the old AI tool schema; clients should discover schemas rather than reuse cached upstream arguments. Metadata tools expose readable objects/fields; configuration writes remain on the existing member-authenticated metadata API. Upstream workflow, AI/skills, app, function, external MCP connector and account/settings tools remain outside the Cloudflare CRM scope.
+This migrates the upstream MCP protocol, core record tool naming, top-level find filters, and direct/meta discovery modes. The Worker generates grouping and aggregation inputs from its GraphQL contract. Discover schemas with the current role on each connection. Configuration tools use the same metadata operations as the editor and require the grants described above. Upstream workflow, AI/skills, app, function, external MCP connector and account/settings tools remain outside the Cloudflare CRM scope.
 
 Protocol references: [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports), [lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).

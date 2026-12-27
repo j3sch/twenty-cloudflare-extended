@@ -5,7 +5,6 @@ import {
   type GraphQLInputFieldConfigMap,
 } from 'graphql';
 import { isDefined, isPlainObject } from 'crm-shared/utils';
-import { FieldMetadataType } from 'crm-shared/types';
 import { type McpTool } from '@/mcp/types/mcp.type';
 import { apiError } from '@/shared/errors/api-error.util';
 import { type RecordQueryContext } from '@/workspace/record-api/types/record-query.type';
@@ -17,17 +16,10 @@ import {
   type WidgetInput,
 } from '@/workspace/metadata/operations/record-layout.service';
 import { UiMetadataService } from '@/workspace/metadata/operations/ui-metadata.service';
-import { createObject } from '@/workspace/metadata/operations/create-object.operation';
-import { createField } from '@/workspace/metadata/operations/create-field.operation';
-import {
-  createObjectUi,
-  synchronizeObjectUi,
-} from '@/workspace/metadata/operations/utils/synchronize-object-ui.util';
-
 export type MetadataWriter = (
   operation: (context: MetadataOperationContext) => Record<string, unknown>,
 ) => Record<string, unknown>;
-type RegisterTool = (
+export type RegisterTool = (
   name: string,
   description: string,
   fields: GraphQLInputFieldConfigMap,
@@ -211,99 +203,6 @@ export const addLayoutTools = (
     permissions.objectRecordsPermissions.find(
       (item) => item.objectMetadataId === id && item.canReadAllRecords,
     );
-  if (permissions.permissionFlags.includes('DATA_MODEL')) {
-    add(
-      'create_custom_object',
-      'Create a CRM object with its standard fields, record layout and views.',
-      {
-        nameSingular: required,
-        namePlural: required,
-        labelSingular: required,
-        labelPlural: required,
-        icon: optional,
-      },
-      (input) =>
-        write((operation) => {
-          const object = createObject(operation, {
-            nameSingular: String(input.nameSingular),
-            namePlural: String(input.namePlural),
-            labelSingular: String(input.labelSingular),
-            labelPlural: String(input.labelPlural),
-            icon: typeof input.icon === 'string' ? input.icon : 'IconBox',
-          });
-          createObjectUi(operation, object);
-          return { id: object.id, nameSingular: object.nameSingular };
-        }),
-      false,
-      'METADATA',
-    );
-    add(
-      'create_custom_field',
-      'Add a nullable TEXT, NUMBER, BOOLEAN, DATE, DATE_TIME or RELATION field. RELATION requires targetObjectMetadataId and targetFieldLabel and creates the inverse field.',
-      {
-        objectMetadataId: required,
-        name: required,
-        label: required,
-        type: required,
-        targetObjectMetadataId: optional,
-        targetFieldLabel: optional,
-      },
-      (input) =>
-        write((operation) => {
-          const type = [
-            FieldMetadataType.TEXT,
-            FieldMetadataType.NUMBER,
-            FieldMetadataType.BOOLEAN,
-            FieldMetadataType.DATE,
-            FieldMetadataType.DATE_TIME,
-            FieldMetadataType.RELATION,
-          ].find((value) => value === input.type);
-          if (!type || !readable(input.objectMetadataId))
-            throw apiError('Invalid field type or object');
-          const relation = type === FieldMetadataType.RELATION;
-          if (
-            relation &&
-            (!readable(input.targetObjectMetadataId) ||
-              typeof input.targetFieldLabel !== 'string')
-          )
-            throw apiError('Invalid relation target');
-          const fields = createField(operation, {
-            objectMetadataId: String(input.objectMetadataId),
-            name: String(input.name),
-            label: String(input.label),
-            type,
-            isNullable: true,
-            ...(relation
-              ? {
-                  relationCreationPayload: {
-                    type: 'MANY_TO_ONE',
-                    targetObjectMetadataId: String(
-                      input.targetObjectMetadataId,
-                    ),
-                    targetFieldLabel: String(input.targetFieldLabel),
-                  },
-                }
-              : {}),
-          });
-          for (const objectId of new Set(
-            fields.map((field) => field.objectMetadataId),
-          ))
-            synchronizeObjectUi(
-              operation,
-              operation.store.findById('objectMetadata', objectId)!,
-            );
-          return {
-            fields: fields.map(({ id, name, objectMetadataId }) => ({
-              id,
-              name,
-              objectMetadataId,
-            })),
-          };
-        }),
-      false,
-      'METADATA',
-    );
-  }
   if (!permissions.permissionFlags.includes('LAYOUTS')) return;
   add(
     'list_record_page_layouts',

@@ -1,3 +1,6 @@
+import { configurationTools } from '@/mcp/configuration-tools.util';
+import { addViewTools } from '@/mcp/view-tools.util';
+import { addModelTools } from '@/mcp/model-tools.util';
 import { addLayoutTools, type MetadataWriter } from '@/mcp/layout-tools.util';
 import {
   coerceInputValue,
@@ -405,12 +408,22 @@ export const buildMcpTools = (
                       label: field.label,
                       isNullable: field.isNullable,
                       options: field.options,
+                      ...(context.permissions.permissionFlags.includes(
+                        'DATA_MODEL',
+                      )
+                        ? {
+                            defaultValue: field.defaultValue,
+                            description: field.description,
+                            icon: field.icon,
+                          }
+                        : {}),
                       ...(field.relationTargetObjectMetadataId &&
                       objects.some(
                         (target) =>
                           target.id === field.relationTargetObjectMetadataId,
                       )
                         ? {
+                            relationType: field.settings?.relationType,
                             relationTargetObjectMetadataId:
                               field.relationTargetObjectMetadataId,
                           }
@@ -447,7 +460,12 @@ export const buildMcpTools = (
       ),
     }),
   );
-  if (writeMetadata) addLayoutTools(context, add, writeMetadata);
+  if (writeMetadata) {
+    const change = configurationTools(context, add, writeMetadata);
+    addViewTools(context, add, change);
+    addModelTools(context, change);
+    addLayoutTools(context, add, writeMetadata);
+  }
   add(
     'get_tool_catalog',
     'Discover available CRM tools, optionally filtered by category.',

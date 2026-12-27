@@ -4,7 +4,7 @@ This community fork builds on [weiguangchao/twenty-cloudflare](https://github.co
 
 - Edit one or several records, confirm changes and keep relation filters and currency values in sync.
 - Save record layouts across an object, configure widget views and adjust column widths.
-- Manage roles and navigation. Use [MCP tools](packages/crm-worker/MCP.md) for layouts and custom fields with explicit role permissions.
+- Manage roles and navigation. Use [MCP tools](packages/crm-worker/MCP.md) for layouts, shared views and the data model. Model and view changes require a preview and confirmation.
 - [Compare both upstream projects](tools/upstream/README.md) and preview selected Twenty frontend changes locally.
 
 **Deployment model** — Local development uses the standard CRM login. The production template is designed for one owner using Cloudflare Access. Start with an empty database and a dedicated private R2 bucket. Review the [setup guide in German](packages/crm-worker/PERSONAL_DEPLOYMENT.md) before provisioning. GitHub workflows perform checks and generate reports only.
