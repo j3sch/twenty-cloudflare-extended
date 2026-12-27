@@ -54,6 +54,12 @@ node scripts/export-schemas.mjs
 
 Run frontend codegen from `packages/crm-front` with `npx graphql-codegen --config codegen.cjs` and `--config codegen-metadata.cjs`. Both use Worker-owned schema files. Core schema exports must match the schema of a fresh workspace; a workerd test checks this. Run Playwright from `packages/crm-e2e-testing`; its temporary Worker uses port 3030 and separate storage.
 
+## Pull requests
+
+Use [the PR template](.github/pull_request_template.md) for every new PR, including drafts and PRs sent to other repositories. Keep the target repository's required sections. Include a completed `## Upstream reference` in the actual body even when using `gh pr create --body-file` or the GitHub API.
+
+Verify the source PR or pinned commit, credit the original contributors and describe any Cloudflare adaptations. For mixed changes, distinguish imported code from original work. State when the work is original or the source is unknown. Check the published body after submission.
+
 ## Gotchas
 
 - Rebuild shared without the Nx cache after switching branches or editing shared. Dependent typechecks otherwise use stale declarations.
